@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VoxDrive AI</string>
+    <string name="notif_channel_assistant">Assistant vocal</string>
+    <string name="notif_assistant_title">VoxDrive AI</string>
+    <string name="notif_assistant_text">Dites « Hey Vox » ou appuyez pour parler</string>
+    <string name="notif_action_listen">Parler</string>
+    <string name="notif_action_stop">Arrêter</string>
+</resources>

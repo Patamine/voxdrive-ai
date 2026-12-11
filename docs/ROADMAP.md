@@ -1,0 +1,37 @@
+# Feuille de route
+
+## Phase 1 — MVP fonctionnel ✅ (livré, v0.1.0)
+- [x] Interface principale (accueil, états, micro, onde sonore)
+- [x] Reconnaissance vocale française + synthèse + barge-in
+- [x] Moteur de commandes local (NLU règles) + moteur conversation multi-tours
+- [x] Recherche contacts (surnoms, homonymes) + appels (Telecom)
+- [x] SMS dictés avec confirmation + états préparé/transmis/envoyé/livré
+- [x] Ouverture d'applications, volume, torche, heure/date/batterie, alarmes
+- [x] Lecture des notifications + réponse RemoteInput
+- [x] Mode conduite + activation Bluetooth enregistrée
+- [x] Gestion des permissions + écran Diagnostic honnête
+- [x] Historique facultatif (Room), réglages (DataStore)
+- [x] Tests unitaires (30) + tests instrumentés
+
+## Phase 2 — Fonctions avancées
+- [ ] Mot-clé vocal embarqué (Vosk ou Porcupine)
+- [ ] Téléphone par défaut (rôle ROLE_DIALER assisté dans l'UI)
+- [ ] Double appel : attente, fusion, bascule (Call.hold/unhold/conference)
+- [ ] Partage de fichiers (MediaStore, Photo Picker, ACTION_SEND avec annonce et confirmation)
+- [ ] Intents de navigation avancés (favoris, prochains rendez-vous)
+- [ ] Assistant vocal par défaut (ROLE_VOICE_INTERACTION)
+- [ ] Android Auto (déclaration catégories conductor)
+
+## Phase 3 — Intelligence artificielle
+- [ ] LLM local embarqué (modèle léger) + cloud opt-in via LlmGateway
+- [ ] Reformulation, traduction (ML Kit), résumés
+- [ ] Reconnaissance hors connexion améliorée (whisper.cpp/Vosk)
+- [ ] Personnalisation des commandes utilisateur
+- [ ] Gestion fine des ambiguïtés (désambiguïsation vocale guidée)
+
+## Phase 4 — Accessibilité et industrialisation
+- [ ] AccessibilityService encadré (lecture d'écran, navigation vocale, validation des règles Play)
+- [ ] Optimisation énergétique (Doze, politiques de service)
+- [ ] Batterie de tests multi-constructeurs (Samsung, Xiaomi, Pixel…)
+- [ ] Tests Bluetooth en conditions réelles automobile
+- [ ] Audit sécurité + conformité Google Play + publication

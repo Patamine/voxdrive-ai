@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VoxDrive" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/vox_background</item>
+        <item name="android:statusBarColor">@color/vox_background</item>
+        <item name="android:navigationBarColor">@color/vox_background</item>
+    </style>
+</resources>

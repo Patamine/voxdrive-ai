@@ -77,6 +77,19 @@
             </intent-filter>
         </service>
 
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <service
+            android:name=".voice.VoxMediaBrowserService"
+            android:exported="true"
+            android:label="VoxDrive AI — multimédia Android Auto">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".voice.VoxVoiceInteractionService"
             android:exported="true"

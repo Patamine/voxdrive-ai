@@ -25,6 +25,10 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         }
 
         parseCall(t, utterance)?.let { return it }
+        parseCallHold(t, utterance)?.let { return it }
+        parseCallResume(t, utterance)?.let { return it }
+        parseCallMerge(t, utterance)?.let { return it }
+        parseSendFile(t, utterance)?.let { return it }
         parseMessage(t, utterance)?.let { return it }
         parseReply(t, utterance)?.let { return it }
         parseRead(t, utterance)?.let { return it }
@@ -249,6 +253,55 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
             return NluResult(u, UtteranceType.CLARIFICATION, VoxIntent.Unknown(u), 0.9f)
         }
         return null
+    }
+
+    private fun parseCallHold(t: String, u: String): NluResult? {
+        if (Regex("""\b(?:mets?|mettez|mise)\s+(?:l'?appel\s+)?en\s+attente\b""").containsMatchIn(t) ||
+            "mets le premier appel en attente" in t
+        ) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.HoldCall, 0.9f)
+        }
+        return null
+    }
+
+    private fun parseCallResume(t: String, u: String): NluResult? {
+        if (Regex("""\b(?:reprend|reprenez)\s+(?:l'?appel|le premier appel|l'appel en attente)\b""").containsMatchIn(t) ||
+            "reprends l'appel" in t
+        ) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ResumeCall, 0.9f)
+        }
+        return null
+    }
+
+    private fun parseCallMerge(t: String, u: String): NluResult? {
+        if (Regex("""\b(?:fusionne|fusionner|merge)\b.*\b(?:appels?|appell?es|les deux)\b""").containsMatchIn(t) ||
+            "conferenc" in t
+        ) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.MergeCalls, 0.9f)
+        }
+        return null
+    }
+
+    private fun parseSendFile(t: String, u: String): NluResult? {
+        val shareRegex = Regex(
+            """\b(?:envoie|envoyer|partage|partager|transfere|transférer)\s+"""
+                + """(?:(?:ma|mon|le|la|l')\s+)?"""
+                + """(?:(?<kind>derniere photo|dernier fichier|dernier pdf|dernier document|derniere video|position actuelle|ma position|position))\b"""
+                + """(?<rest>.*)$""",
+        )
+        val m = shareRegex.find(t) ?: return null
+        val kindText = m.named("kind").trim()
+        val kind = when {
+            "photo" in kindText -> com.voxdrive.core.model.FileKind.PHOTO
+            "pdf" in kindText || "document" in kindText || "fichier" in kindText -> com.voxdrive.core.model.FileKind.DOCUMENT
+            "position" in kindText -> com.voxdrive.core.model.FileKind.POSITION
+            else -> return null
+        }
+        val rest = m.named("rest").trim().substringBefore(" sur ").trim()
+        val recipient = Regex(
+            """\b(?:a|au|aux|chez|vers)\s+(?<r>[a-z0-9' \-]{2,40})$""",
+        ).find(rest)?.named("r")?.trim()?.ifEmpty { null }
+        return NluResult(u, UtteranceType.COMMAND, VoxIntent.SendFile(kind, recipient), 0.85f)
     }
 
     private fun MatchResult.named(name: String): String =

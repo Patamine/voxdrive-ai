@@ -9,5 +9,6 @@ import android.telecom.Call
 object CallRegistry {
     @Volatile var ringingCall: Call? = null
     @Volatile var activeCall: Call? = null
+    @Volatile var heldCall: Call? = null
     @Volatile var service: VoxInCallService? = null
 }

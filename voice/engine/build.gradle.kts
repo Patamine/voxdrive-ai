@@ -5,12 +5,15 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+val voxPorcupineAccessKey: String = (project.findProperty("voxPorcupineAccessKey") as String? ?: "")
+
 android {
     namespace = "com.voxdrive.voice.engine"
     compileSdk = 35
 
     defaultConfig {
         minSdk = 29
+        buildConfigField("String", "VOX_PORCUPINE_ACCESS_KEY", "\"$voxPorcupineAccessKey\"")
     }
 
     compileOptions {
@@ -19,6 +22,9 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    buildFeatures {
+        buildConfig = true
     }
 }
 
@@ -29,6 +35,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.coroutines.android)
     implementation(libs.hilt.android)
+    implementation(libs.porcupine.android)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
 }

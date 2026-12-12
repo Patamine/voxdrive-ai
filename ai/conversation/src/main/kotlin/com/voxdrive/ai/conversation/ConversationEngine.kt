@@ -3,6 +3,7 @@ package com.voxdrive.ai.conversation
 import com.voxdrive.ai.nlu.IntentParser
 import com.voxdrive.ai.nlu.UtteranceType
 import com.voxdrive.core.model.Channel
+import com.voxdrive.core.model.FileKind
 import com.voxdrive.core.model.VoxIntent
 import com.voxdrive.core.security.ConfirmationPolicy
 import com.voxdrive.core.security.DrivingRestrictions
@@ -181,6 +182,11 @@ class ConversationEngine(private val parser: IntentParser) {
     }
 
     private fun completeSlots(intent: VoxIntent): Incomplete? = when (intent) {
+        is VoxIntent.SendFile -> if (intent.recipient == null && intent.kind != FileKind.POSITION) {
+            Incomplete(pending = intent, question = "À qui souhaitez-vous l'envoyer ?")
+        } else {
+            null
+        }
         is VoxIntent.SendMessage -> when {
             intent.recipient == null -> Incomplete(
                 pending = intent,

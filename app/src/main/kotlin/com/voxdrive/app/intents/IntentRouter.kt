@@ -39,6 +39,7 @@ class IntentRouter @Inject constructor(
     private val device: DeviceController,
     private val media: MediaCommandController,
     private val driving: DrivingModeManager,
+    private val sendFileController: com.voxdrive.feature.messaging.SendFileController,
 ) {
 
     suspend fun execute(intent: VoxIntent): String = when (intent) {
@@ -95,6 +96,40 @@ class IntentRouter @Inject constructor(
                 "La bascule du haut-parleur nécessite le rôle de téléphone par défaut."
             }
         }
+        VoxIntent.HoldCall -> {
+            val call = CallRegistry.activeCall
+            if (call != null) {
+                VoxInCallService.hold(call)
+                CallRegistry.heldCall = call
+                CallRegistry.activeCall = null
+                "Appel mis en attente."
+            } else {
+                "Aucun appel actif à mettre en attente."
+            }
+        }
+        VoxIntent.ResumeCall -> {
+            val call = CallRegistry.heldCall
+            if (call != null) {
+                VoxInCallService.unhold(call)
+                CallRegistry.heldCall = null
+                CallRegistry.activeCall = call
+                "Je reprends l'appel en attente."
+            } else {
+                "Aucun appel en attente."
+            }
+        }
+        VoxIntent.MergeCalls -> {
+            val service = CallRegistry.service
+            val active = CallRegistry.activeCall
+            val held = CallRegistry.heldCall
+            if (service != null && active != null && held != null) {
+                VoxInCallService.merge(active, held)
+                "Je fusionne les deux appels en conférence."
+            } else {
+                "La fusion nécessite deux appels simultanés et le rôle de téléphone par défaut."
+            }
+        }
+        is VoxIntent.SendFile -> sendFile(intent)
         is VoxIntent.SendMessage -> sendMessage(intent)
         is VoxIntent.ReplyLast -> sendMessage(
             VoxIntent.SendMessage(
@@ -145,8 +180,48 @@ class IntentRouter @Inject constructor(
         VoxIntent.Stop, is VoxIntent.Unknown -> "Je ne peux pas exécuter cette demande."
     }
 
-    private suspend fun callContact(name: String): String {
-        val contactList = contacts.loadContacts()
+    private fun sendFile(intent: VoxIntent.SendFile): String {
+        val controller = sendFileController
+        return when (intent.kind) {
+            com.voxdrive.core.model.FileKind.POSITION -> {
+                runCatching {
+                    context.startActivity(controller.buildLocationIntent())
+                    "J'ai ouvert le partage de position. Choisissez la durée d'écran, puis confirmez l'envoi${intent.recipient?.let { " à $it" } ?: ""}."
+                }.getOrElse {
+                    "Aucune application de cartographie compatible n'est installée."
+                }
+            }
+            com.voxdrive.core.model.FileKind.DOCUMENT -> when (val r = controller.recentDocument(null)) {
+                is VoxResult.Success -> {
+                    runCatching {
+                        context.startActivity(controller.buildShareIntent(r.value, "application/pdf"))
+                        "J'ai préparé l'envoi du dernier document${intent.recipient?.let { " à $it" } ?: ""}. Validez l'envoi à l'écran."
+                    }.getOrElse {
+                        "Aucune application compatible pour partager ce document."
+                    }
+                }
+                is VoxResult.Failure -> r.error.spokenMessage
+            }
+            else -> when (val r = controller.latestMedia(intent.kind)) {
+                is VoxResult.Success -> {
+                    runCatching {
+                        context.startActivity(
+                            controller.buildShareIntent(
+                                r.value,
+                                if (intent.kind == com.voxdrive.core.model.FileKind.PHOTO) "image/*" else "video/*",
+                            ),
+                        )
+                        "J'ai préparé l'envoi de la dernière ${intent.kind.displayName}${intent.recipient?.let { " à $it" } ?: ""}. Validez l'envoi à l'écran."
+                    }.getOrElse {
+                        "Aucune application compatible pour partager ce fichier."
+                    }
+                }
+                is VoxResult.Failure -> r.error.spokenMessage
+            }
+        }
+    }
+
+    private suspend fun callContact(name: String): String {        val contactList = contacts.loadContacts()
         val userSettings = settings.settings.first()
         val match = ContactMatcher.match(name, contactList, nicknames = userSettings.nicknames)
         return when (match) {

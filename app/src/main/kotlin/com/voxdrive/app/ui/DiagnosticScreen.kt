@@ -38,6 +38,10 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.refreshCapabilities() }
 
+    val roleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { viewModel.refreshCapabilities() }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -100,6 +104,16 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
             onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
         ) {
             Text("Accès aux notifications (lecture des messages)")
+        }
+        if (report?.isDefaultDialer == false) {
+            Button(
+                enabled = report.canBeDefaultDialer && viewModel.dialerRoleRequestIntent() != null,
+                onClick = {
+                    viewModel.dialerRoleRequestIntent()?.let { roleLauncher.launch(it) }
+                },
+            ) {
+                Text("Définir comme téléphone par défaut (décrocher, raccrocher, fusionner)")
+            }
         }
     }
 }

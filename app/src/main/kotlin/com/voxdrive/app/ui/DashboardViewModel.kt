@@ -25,6 +25,7 @@ class DashboardViewModel @Inject constructor(
     application: Application,
     private val orchestrator: VoiceOrchestrator,
     private val settingsRepository: SettingsRepository,
+    private val callController: com.voxdrive.feature.telephony.CallController,
 ) : AndroidViewModel(application) {
 
     val state: StateFlow<AssistantState> = orchestrator.state
@@ -46,6 +47,8 @@ class DashboardViewModel @Inject constructor(
     fun refreshCapabilities() {
         _capabilities.value = CapabilityInspector.inspect(getApplication())
     }
+
+    fun dialerRoleRequestIntent(): android.content.Intent? = callController.createDialerRoleRequestIntent()
 
     fun startService() {
         val context = getApplication<Application>()

@@ -11,7 +11,7 @@ import com.voxdrive.voice.engine.AndroidTtsEngine
 import com.voxdrive.voice.engine.SpeechEngine
 import com.voxdrive.voice.engine.TtsEngine
 import com.voxdrive.voice.engine.WakeWordDetector
-import com.voxdrive.voice.engine.UnavailableWakeWordDetector
+import com.voxdrive.voice.engine.PorcupineWakeWordDetector
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -59,6 +59,6 @@ abstract class BindsModule {
     abstract fun bindTtsEngine(impl: AndroidTtsEngine): TtsEngine
 
     @Binds
-    abstract fun bindWakeWordDetector(impl: UnavailableWakeWordDetector): WakeWordDetector
+    abstract fun bindWakeWordDetector(impl: PorcupineWakeWordDetector): WakeWordDetector
 
 }

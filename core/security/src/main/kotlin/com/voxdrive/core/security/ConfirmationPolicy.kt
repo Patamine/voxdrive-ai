@@ -16,6 +16,7 @@ object ConfirmationPolicy {
         is VoxIntent.CallNumber -> true
         is VoxIntent.CallContact -> true
         is VoxIntent.Navigate -> true
+        is VoxIntent.SendFile -> true
         is VoxIntent.SetAlarm -> true
         is VoxIntent.SetTimer -> true
         is VoxIntent.ReadNotifications -> false
@@ -27,6 +28,7 @@ object ConfirmationPolicy {
         is VoxIntent.OpenApp -> false
         is VoxIntent.DrivingMode -> false
         VoxIntent.AnswerCall, VoxIntent.RejectCall, VoxIntent.HangUp, VoxIntent.ToggleSpeaker,
+        VoxIntent.HoldCall, VoxIntent.ResumeCall, VoxIntent.MergeCalls,
         VoxIntent.Redial, VoxIntent.Stop, VoxIntent.Help,
         -> false
         is VoxIntent.Unknown -> true
@@ -40,6 +42,7 @@ object ConfirmationPolicy {
         is VoxIntent.CallNumber -> "Appeler le numéro ${intent.number}"
         is VoxIntent.CallContact -> "Appeler ${intent.name}"
         is VoxIntent.Navigate -> "Lancer la navigation vers ${intent.destination ?: "?"}"
+        is VoxIntent.SendFile -> "Envoyer ${intent.kind.displayName}${intent.recipient?.let { " à $it" } ?: ""}"
         is VoxIntent.SetAlarm -> "Créer une alarme"
         is VoxIntent.SetTimer -> "Créer un minuteur"
         else -> "Exécuter cette action"

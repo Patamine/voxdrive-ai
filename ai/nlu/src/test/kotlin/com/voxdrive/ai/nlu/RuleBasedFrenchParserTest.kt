@@ -127,4 +127,44 @@ class RuleBasedFrenchParserTest {
     fun `accents are normalized`() {
         assertTrue(command("Écris à Léa") is VoxIntent.SendMessage)
     }
+
+    @Test
+    fun `hold call intent`() {
+        assertEquals(VoxIntent.HoldCall, command("mets l'appel en attente"))
+        assertEquals(VoxIntent.HoldCall, command("mets le premier appel en attente"))
+    }
+
+    @Test
+    fun `resume call intent`() {
+        assertEquals(VoxIntent.ResumeCall, command("reprends l'appel"))
+        assertEquals(VoxIntent.ResumeCall, command("reprend l'appel en attente"))
+    }
+
+    @Test
+    fun `merge calls intent`() {
+        assertEquals(VoxIntent.MergeCalls, command("fusionne les deux appels"))
+        assertEquals(VoxIntent.MergeCalls, command("fusionne les appels"))
+    }
+
+    @Test
+    fun `send file intents`() {
+        val photo = command("envoie ma derniere photo a marie sur whatsapp") as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.PHOTO, photo.kind)
+        assertEquals("marie", photo.recipient)
+
+        val doc = command("envoie le dernier pdf a paul") as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.DOCUMENT, doc.kind)
+        assertEquals("paul", doc.recipient)
+
+        val pos = command("envoie ma position actuelle a mon epouse") as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.POSITION, pos.kind)
+    }
+
+    @Test
+    fun `send file without recipient is preserved for slot filling`() {
+        val res = parser.parse("envoie ma derniere photo")
+        val intent = res.intent as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.PHOTO, intent.kind)
+        assertEquals(null, intent.recipient)
+    }
 }

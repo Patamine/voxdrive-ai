@@ -11,13 +11,13 @@
 - [x] Mode conduite + activation Bluetooth enregistrée
 - [x] Gestion des permissions + écran Diagnostic honnête
 - [x] Historique facultatif (Room), réglages (DataStore)
-- [x] Tests unitaires (30) + tests instrumentés
+- [x] Tests unitaires (33) + tests instrumentés
 
 ## Phase 2 — Fonctions avancées
-- [ ] Mot-clé vocal embarqué (Vosk ou Porcupine)
-- [ ] Téléphone par défaut (rôle ROLE_DIALER assisté dans l'UI)
-- [ ] Double appel : attente, fusion, bascule (Call.hold/unhold/conference)
-- [ ] Partage de fichiers (MediaStore, Photo Picker, ACTION_SEND avec annonce et confirmation)
+- [x] Adaptateur mot-clé Porcupine (clé via propriété Gradle `voxPorcupineAccessKey`, jamais dans le dépôt ; `.ppn` personnalisé depuis assets/keywords)
+- [x] Téléphone par défaut (demande assistée ROLE_DIALER dans l'écran Diagnostic)
+- [x] Double appel : attente, reprise, fusion (Call.hold/unhold/conference) + commandes vocales françaises
+- [x] Partage de fichiers vocal (MediaStore, ACTION_SEND, position geo:) avec annonce et confirmation
 - [ ] Intents de navigation avancés (favoris, prochains rendez-vous)
 - [ ] Assistant vocal par défaut (ROLE_VOICE_INTERACTION)
 - [ ] Android Auto (déclaration catégories conductor)

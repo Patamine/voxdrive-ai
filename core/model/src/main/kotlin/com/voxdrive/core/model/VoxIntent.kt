@@ -8,6 +8,10 @@ sealed interface VoxIntent {
     data object RejectCall : VoxIntent
     data object HangUp : VoxIntent
     data object ToggleSpeaker : VoxIntent
+    data object HoldCall : VoxIntent
+    data object ResumeCall : VoxIntent
+    data object MergeCalls : VoxIntent
+    data class SendFile(val kind: FileKind, val recipient: String? = null) : VoxIntent
     data class SendMessage(
         val channel: Channel? = null,
         val recipient: String? = null,
@@ -34,3 +38,9 @@ sealed interface VoxIntent {
 }
 
 enum class MediaAction { PLAY, PAUSE, NEXT, PREVIOUS, VOLUME_UP, VOLUME_DOWN }
+
+enum class FileKind(val displayName: String) {
+    PHOTO("photo"),
+    DOCUMENT("document"),
+    POSITION("position"),
+}

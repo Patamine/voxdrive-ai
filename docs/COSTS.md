@@ -25,8 +25,15 @@
 - Phase 2/3 hors connexion : Vosk (STT + mot-clé) = 0 € de licence.
 - Porcupine seulement si l'expérience « Hey Vox » doit rivaliser avec
   les assistants natifs ; la clef développeur est personnelle et **ne doit
-  jamais être intégrée en dur dans un APK public** (charger via configuration
-  ou build sécurisé).
+  jamais être intégrée en dur dans un APK public**. L'adaptateur
+  `PorcupineWakeWordDetector` la lit depuis la propriété Gradle
+  `voxPorcupineAccessKey` (ex. `gradle assembleDebug -PvoxPorcupineAccessKey=...`,
+  ou `voxPorcupineAccessKey=...` dans `~/.gradle/gradle.properties`). Sans clé,
+  la détection reste indisponible sans rien casser.
+- L'API LLM (optionnelle) est implémentée via `CloudLlmGateway` : clé injectée
+  par la propriété Gradle `voxMistralApiKey` (jamais dans le dépôt), activée
+  uniquement avec le consentement utilisateur dans les Réglages, et utilisée
+  seulement pour les demandes incomprises en local.
 - L'API LLM n'est activée qu'avec le consentement utilisateur ; prévoir un
   proxy serveur (clé jamais embarquée dans l'APK) et plafonner le coût par
   utilisateur.

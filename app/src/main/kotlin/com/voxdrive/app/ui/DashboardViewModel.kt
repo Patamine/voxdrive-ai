@@ -25,6 +25,7 @@ class DashboardViewModel @Inject constructor(
     application: Application,
     private val orchestrator: VoiceOrchestrator,
     private val settingsRepository: SettingsRepository,
+    private val callController: com.voxdrive.feature.telephony.CallController,
 ) : AndroidViewModel(application) {
 
     val state: StateFlow<AssistantState> = orchestrator.state
@@ -46,6 +47,8 @@ class DashboardViewModel @Inject constructor(
     fun refreshCapabilities() {
         _capabilities.value = CapabilityInspector.inspect(getApplication())
     }
+
+    fun dialerRoleRequestIntent(): android.content.Intent? = callController.createDialerRoleRequestIntent()
 
     fun startService() {
         val context = getApplication<Application>()
@@ -78,12 +81,25 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setWakeWordEnabled(on) }
     }
 
+    fun setCloudAiConsent(on: Boolean) {
+        viewModelScope.launch { settingsRepository.setCloudAiConsent(on) }
+    }
+
     fun setAutoReply(on: Boolean) {
         viewModelScope.launch { settingsRepository.setAutoReplyEnabled(on) }
     }
 
     fun setSpeechRate(rate: Float) {
         viewModelScope.launch { settingsRepository.setSpeechRate(rate) }
+    }
+
+    fun addCustomCommand(trigger: String, action: String) {
+        if (trigger.isBlank() || action.isBlank()) return
+        viewModelScope.launch { settingsRepository.addCustomCommand(trigger.trim().lowercase(), action.trim()) }
+    }
+
+    fun removeCustomCommand(trigger: String) {
+        viewModelScope.launch { settingsRepository.removeCustomCommand(trigger) }
     }
 
     fun clearHistory() {

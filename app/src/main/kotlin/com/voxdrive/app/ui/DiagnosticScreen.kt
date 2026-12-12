@@ -38,6 +38,10 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.refreshCapabilities() }
 
+    val roleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { viewModel.refreshCapabilities() }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -90,6 +94,7 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
                         Manifest.permission.CALL_PHONE,
                         Manifest.permission.SEND_SMS,
                         Manifest.permission.POST_NOTIFICATIONS,
+                        Manifest.permission.READ_CALENDAR,
                     ),
                 )
             },
@@ -100,6 +105,26 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
             onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
         ) {
             Text("Accès aux notifications (lecture des messages)")
+        }
+        Button(
+            onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)) },
+        ) {
+            Text("Assistant vocal par défaut (rôle système)")
+        }
+        Button(
+            onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        ) {
+            Text("Navigation vocale (service d'accessibilité)")
+        }
+        if (report?.isDefaultDialer == false) {
+            Button(
+                enabled = report.canBeDefaultDialer && viewModel.dialerRoleRequestIntent() != null,
+                onClick = {
+                    viewModel.dialerRoleRequestIntent()?.let { roleLauncher.launch(it) }
+                },
+            ) {
+                Text("Définir comme téléphone par défaut (décrocher, raccrocher, fusionner)")
+            }
         }
     }
 }

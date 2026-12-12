@@ -127,4 +127,86 @@ class RuleBasedFrenchParserTest {
     fun `accents are normalized`() {
         assertTrue(command("Écris à Léa") is VoxIntent.SendMessage)
     }
+
+    @Test
+    fun `hold call intent`() {
+        assertEquals(VoxIntent.HoldCall, command("mets l'appel en attente"))
+        assertEquals(VoxIntent.HoldCall, command("mets le premier appel en attente"))
+    }
+
+    @Test
+    fun `resume call intent`() {
+        assertEquals(VoxIntent.ResumeCall, command("reprends l'appel"))
+        assertEquals(VoxIntent.ResumeCall, command("reprend l'appel en attente"))
+    }
+
+    @Test
+    fun `merge calls intent`() {
+        assertEquals(VoxIntent.MergeCalls, command("fusionne les deux appels"))
+        assertEquals(VoxIntent.MergeCalls, command("fusionne les appels"))
+    }
+
+    @Test
+    fun `send file intents`() {
+        val photo = command("envoie ma derniere photo a marie sur whatsapp") as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.PHOTO, photo.kind)
+        assertEquals("marie", photo.recipient)
+
+        val doc = command("envoie le dernier pdf a paul") as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.DOCUMENT, doc.kind)
+        assertEquals("paul", doc.recipient)
+
+        val pos = command("envoie ma position actuelle a mon epouse") as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.POSITION, pos.kind)
+    }
+
+    @Test
+    fun `navigate to next appointment intent`() {
+        assertEquals(VoxIntent.NavigateNextAppointment, command("lance la navigation vers mon prochain rendez-vous"))
+        assertEquals(VoxIntent.NavigateNextAppointment, command("emmene-moi a mon prochain rendez-vous"))
+    }
+
+    @Test
+    fun `read appointments intent`() {
+        assertEquals(VoxIntent.ReadAppointments, command("quels sont mes prochains rendez-vous"))
+        assertEquals(VoxIntent.ReadAppointments, command("lis mes rendez-vous"))
+    }
+
+    @Test
+    fun `reformulate intent with style`() {
+        val intent = command("reformule ce message de maniere professionnelle") as VoxIntent.Reformulate
+        assertEquals("professionnelle", intent.style)
+        assertEquals(VoxIntent.Reformulate(null), command("reformule ce message"))
+    }
+
+    @Test
+    fun `translate intent extracts language`() {
+        val intent = command("traduis ce message en anglais") as VoxIntent.TranslateDraft
+        assertEquals("anglais", intent.language)
+        assertEquals(VoxIntent.TranslateDraft("espagnol"), command("traduis ce message en espagnol"))
+    }
+
+    @Test
+    fun `summarize messages intent`() {
+        assertEquals(VoxIntent.SummarizeMessages, command("resume-moi mes messages"))
+        assertEquals(VoxIntent.SummarizeMessages, command("resume la messagerie"))
+    }
+
+    @Test
+    fun `accessibility intents`() {
+        assertEquals(VoxIntent.ReadScreen, command("lis ce qui est affiche a l'ecran"))
+        val tap = command("appuie sur rechercher") as VoxIntent.TapElement
+        assertEquals("rechercher", tap.label)
+        assertEquals(VoxIntent.ScrollScreen(true), command("descends"))
+        assertEquals(VoxIntent.ScrollScreen(true), command("page suivante"))
+        assertEquals(VoxIntent.ScrollScreen(false), command("remonte"))
+    }
+
+    @Test
+    fun `send file without recipient is preserved for slot filling`() {
+        val res = parser.parse("envoie ma derniere photo")
+        val intent = res.intent as VoxIntent.SendFile
+        assertEquals(com.voxdrive.core.model.FileKind.PHOTO, intent.kind)
+        assertEquals(null, intent.recipient)
+    }
 }

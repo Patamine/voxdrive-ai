@@ -3,6 +3,7 @@ package com.voxdrive.ai.conversation
 import com.voxdrive.ai.nlu.IntentParser
 import com.voxdrive.ai.nlu.UtteranceType
 import com.voxdrive.core.model.Channel
+import com.voxdrive.core.model.FileKind
 import com.voxdrive.core.model.VoxIntent
 import com.voxdrive.core.security.ConfirmationPolicy
 import com.voxdrive.core.security.DrivingRestrictions
@@ -14,13 +15,17 @@ import com.voxdrive.core.security.InputSanitizer
  * (« lui », « le dernier message »). Toute exécution passe par [ConversationStep.Execute]
  * et reste soumise à la ConfirmationPolicy côté application.
  */
-class ConversationEngine(private val parser: IntentParser) {
+class ConversationEngine(
+    private val parser: IntentParser,
+    private val ambiguityResolver: ((String) -> String?)? = null,
+    private val llmGateway: com.voxdrive.ai.nlu.LlmGateway? = null,
+) {
 
     private var pending: VoxIntent? = null
     private var awaitingConfirmation = false
     private var lastSpokenContent: String? = null
 
-    fun handle(utterance: String, context: ConversationContext): ConversationStep {
+    suspend fun handle(utterance: String, context: ConversationContext): ConversationStep {
         val clean = utterance.trim()
         if (clean.isEmpty()) {
             return ConversationStep.Speak("Je ne vous ai pas entendu. Pouvez-vous répéter ?")
@@ -31,7 +36,12 @@ class ConversationEngine(private val parser: IntentParser) {
             if (step != null) return step
         }
 
-        val result = parser.parse(clean)
+        val resolvedContact = ambiguityResolver?.invoke(clean)
+        val effectiveUtterance = if (resolvedContact != null) "appelle $resolvedContact" else clean
+        var result = parser.parse(effectiveUtterance)
+        if (result.intent is VoxIntent.Unknown && context.cloudAllowed && llmGateway != null) {
+            llmGateway.parse(clean, contextHint(context))?.let { result = it }
+        }
 
         val currentPending = pending
         if (currentPending != null && !awaitingConfirmation &&
@@ -165,6 +175,9 @@ class ConversationEngine(private val parser: IntentParser) {
             return ConversationStep.Speak(DrivingRestrictions.deferMessage())
         }
 
+        if (intent is VoxIntent.Reformulate) return reformulateDraft(intent.style)
+        if (intent is VoxIntent.TranslateDraft) return translateDraft(intent, context)
+
         val incomplete = completeSlots(intent)
         if (incomplete != null) {
             pending = incomplete.pending
@@ -180,7 +193,51 @@ class ConversationEngine(private val parser: IntentParser) {
         return ConversationStep.Execute(intent, spokenResponse = defaultResponse(intent))
     }
 
+    private fun contextHint(context: ConversationContext): String =
+        buildString {
+            if (context.driving) append("mode conduite. ")
+            context.lastSender?.let { append("dernier expediteur: $it. ") }
+        }
+
+    private fun reformulateDraft(style: String?): ConversationStep {
+        val target = pending
+        val content = when (target) {
+            is VoxIntent.SendMessage -> target.content
+            is VoxIntent.ReplyNotification -> target.content
+            else -> null
+        }
+        if (content.isNullOrBlank()) {
+            return ConversationStep.Speak("Il n'y a pas de message en cours. Dictez d'abord le message à reformuler.")
+        }
+        val refined = TextRefiner.refine(content, style)
+        when (target) {
+            is VoxIntent.SendMessage -> pending = target.copy(content = refined)
+            is VoxIntent.ReplyNotification -> pending = target.copy(content = refined)
+            else -> Unit
+        }
+        awaitingConfirmation = true
+        return ConversationStep.Speak("Voici la nouvelle version : $refined. Voulez-vous l'envoyer ?")
+    }
+
+    private fun translateDraft(intent: VoxIntent.TranslateDraft, context: ConversationContext): ConversationStep {
+        val content = intent.content
+            ?: (pending as? VoxIntent.SendMessage)?.content
+            ?: context.lastReceivedText
+        if (content.isNullOrBlank()) {
+            return ConversationStep.Speak("Je n'ai pas de message à traduire. Dictez d'abord le message, ou lisez un message reçu.")
+        }
+        return ConversationStep.Execute(
+            intent.copy(content = content),
+            spokenResponse = "Je traduis en ${intent.language}.",
+        )
+    }
+
     private fun completeSlots(intent: VoxIntent): Incomplete? = when (intent) {
+        is VoxIntent.SendFile -> if (intent.recipient == null && intent.kind != FileKind.POSITION) {
+            Incomplete(pending = intent, question = "À qui souhaitez-vous l'envoyer ?")
+        } else {
+            null
+        }
         is VoxIntent.SendMessage -> when {
             intent.recipient == null -> Incomplete(
                 pending = intent,
@@ -208,6 +265,12 @@ class ConversationEngine(private val parser: IntentParser) {
         is VoxIntent.OpenApp -> "J'ouvre ${intent.appName}."
         is VoxIntent.ReadMessages -> "Je lis vos messages ${intent.channel?.displayName ?: ""}."
         is VoxIntent.DrivingMode -> if (intent.on) "Mode conduite activé." else "Mode conduite désactivé."
+        VoxIntent.NavigateNextAppointment -> "Je lance la navigation vers votre prochain rendez-vous."
+        VoxIntent.ReadAppointments -> "Je consulte vos prochains rendez-vous."
+        VoxIntent.SummarizeMessages -> "Je résume vos messages récents."
+        VoxIntent.ReadScreen -> "Je lis ce qui est affiché."
+        is VoxIntent.TapElement -> "J'appuie sur ${intent.label}."
+        is VoxIntent.ScrollScreen -> if (intent.down) "Je défile vers le bas." else "Je remonte."
         else -> "D'accord."
     }
 

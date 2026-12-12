@@ -8,4 +8,6 @@ data class ConversationContext(
     val lastSender: String? = null,
     val lastChannel: Channel? = null,
     val contactSuggestions: Map<String, List<String>> = emptyMap(),
+    val lastReceivedText: String? = null,
+    val cloudAllowed: Boolean = false,
 )

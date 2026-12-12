@@ -80,5 +80,13 @@ class VoxInCallService : InCallService() {
                 if (on) CallAudioState.ROUTE_SPEAKER else CallAudioState.ROUTE_EARPIECE,
             )
         }
+
+        fun hold(call: Call) = call.hold()
+
+        fun unhold(call: Call) = call.unhold()
+
+        fun merge(primary: Call, other: Call) {
+            primary.conference(other)
+        }
     }
 }

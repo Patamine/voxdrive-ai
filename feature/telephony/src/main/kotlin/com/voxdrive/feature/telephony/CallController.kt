@@ -85,5 +85,26 @@ class CallController @Inject constructor(
         }
     }
 
+    fun canRequestDialerRole(): Boolean {
+        val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? android.app.role.RoleManager
+        return Build.VERSION.SDK_INT >= 29 && roleManager != null &&
+            roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_DIALER)
+    }
+
+    /**
+     * Intent système de demande assistée du rôle de téléphone par défaut.
+     * L'utilisateur confirme lui-même dans la fenêtre Android ; l'application
+     * ne modifie jamais ce réglage sans son accord explicite.
+     */
+    fun createDialerRoleRequestIntent(): Intent? {
+        val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? android.app.role.RoleManager
+        if (Build.VERSION.SDK_INT < 29 || roleManager == null) return null
+        return if (roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_DIALER)) {
+            roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_DIALER)
+        } else {
+            null
+        }
+    }
+
     fun canControlCalls(): Boolean = isDefaultDialer()
 }

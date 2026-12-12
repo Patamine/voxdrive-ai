@@ -39,6 +39,10 @@ class IntentRouter @Inject constructor(
     private val device: DeviceController,
     private val media: MediaCommandController,
     private val driving: DrivingModeManager,
+    private val sendFileController: com.voxdrive.feature.messaging.SendFileController,
+    private val calendar: com.voxdrive.feature.device.CalendarController,
+    private val translator: com.voxdrive.ai.conversation.TranslationGateway,
+    private val ambiguity: AmbiguityRegistry,
 ) {
 
     suspend fun execute(intent: VoxIntent): String = when (intent) {
@@ -95,6 +99,40 @@ class IntentRouter @Inject constructor(
                 "La bascule du haut-parleur nécessite le rôle de téléphone par défaut."
             }
         }
+        VoxIntent.HoldCall -> {
+            val call = CallRegistry.activeCall
+            if (call != null) {
+                VoxInCallService.hold(call)
+                CallRegistry.heldCall = call
+                CallRegistry.activeCall = null
+                "Appel mis en attente."
+            } else {
+                "Aucun appel actif à mettre en attente."
+            }
+        }
+        VoxIntent.ResumeCall -> {
+            val call = CallRegistry.heldCall
+            if (call != null) {
+                VoxInCallService.unhold(call)
+                CallRegistry.heldCall = null
+                CallRegistry.activeCall = call
+                "Je reprends l'appel en attente."
+            } else {
+                "Aucun appel en attente."
+            }
+        }
+        VoxIntent.MergeCalls -> {
+            val service = CallRegistry.service
+            val active = CallRegistry.activeCall
+            val held = CallRegistry.heldCall
+            if (service != null && active != null && held != null) {
+                VoxInCallService.merge(active, held)
+                "Je fusionne les deux appels en conférence."
+            } else {
+                "La fusion nécessite deux appels simultanés et le rôle de téléphone par défaut."
+            }
+        }
+        is VoxIntent.SendFile -> sendFile(intent)
         is VoxIntent.SendMessage -> sendMessage(intent)
         is VoxIntent.ReplyLast -> sendMessage(
             VoxIntent.SendMessage(
@@ -131,6 +169,29 @@ class IntentRouter @Inject constructor(
             is VoxResult.Failure -> r.error.spokenMessage
         }
         is VoxIntent.Navigate -> navigate(intent.destination ?: "")
+        VoxIntent.NavigateNextAppointment -> navigateToNextAppointment()
+        VoxIntent.ReadAppointments -> readAppointments()
+        is VoxIntent.Reformulate -> "La reformulation est gérée dans la conversation en cours."
+        VoxIntent.ReadScreen -> {
+            val text = com.voxdrive.app.accessibility.VoxAccessibilityService.readScreenText()
+            text ?: "Je ne peux pas lire l'écran. Activez VoxDrive dans les réglages d'accessibilité."
+        }
+        is VoxIntent.TapElement -> {
+            if (com.voxdrive.app.accessibility.VoxAccessibilityService.tapByLabel(intent.label)) {
+                "J'ai appuyé sur ${intent.label}."
+            } else {
+                "Je n'ai pas trouvé « ${intent.label} » à l'écran, ou le service d'accessibilité est désactivé."
+            }
+        }
+        is VoxIntent.ScrollScreen -> {
+            if (com.voxdrive.app.accessibility.VoxAccessibilityService.scroll(intent.down)) {
+                if (intent.down) "J'ai défilé vers le bas." else "J'ai remonté la page."
+            } else {
+                "Le défilement n'est pas possible ici, ou le service d'accessibilité est désactivé."
+            }
+        }
+        is VoxIntent.TranslateDraft -> translateDraft(intent)
+        VoxIntent.SummarizeMessages -> summarizeMessages()
         is VoxIntent.MediaControl -> when (val r = media.execute(intent.action)) {
             is VoxResult.Success -> "C'est fait."
             is VoxResult.Failure -> r.error.spokenMessage
@@ -145,22 +206,67 @@ class IntentRouter @Inject constructor(
         VoxIntent.Stop, is VoxIntent.Unknown -> "Je ne peux pas exécuter cette demande."
     }
 
-    private suspend fun callContact(name: String): String {
-        val contactList = contacts.loadContacts()
+    private fun sendFile(intent: VoxIntent.SendFile): String {
+        val controller = sendFileController
+        return when (intent.kind) {
+            com.voxdrive.core.model.FileKind.POSITION -> {
+                runCatching {
+                    context.startActivity(controller.buildLocationIntent())
+                    "J'ai ouvert le partage de position. Choisissez la durée d'écran, puis confirmez l'envoi${intent.recipient?.let { " à $it" } ?: ""}."
+                }.getOrElse {
+                    "Aucune application de cartographie compatible n'est installée."
+                }
+            }
+            com.voxdrive.core.model.FileKind.DOCUMENT -> when (val r = controller.recentDocument(null)) {
+                is VoxResult.Success -> {
+                    runCatching {
+                        context.startActivity(controller.buildShareIntent(r.value, "application/pdf"))
+                        "J'ai préparé l'envoi du dernier document${intent.recipient?.let { " à $it" } ?: ""}. Validez l'envoi à l'écran."
+                    }.getOrElse {
+                        "Aucune application compatible pour partager ce document."
+                    }
+                }
+                is VoxResult.Failure -> r.error.spokenMessage
+            }
+            else -> when (val r = controller.latestMedia(intent.kind)) {
+                is VoxResult.Success -> {
+                    runCatching {
+                        context.startActivity(
+                            controller.buildShareIntent(
+                                r.value,
+                                if (intent.kind == com.voxdrive.core.model.FileKind.PHOTO) "image/*" else "video/*",
+                            ),
+                        )
+                        "J'ai préparé l'envoi de la dernière ${intent.kind.displayName}${intent.recipient?.let { " à $it" } ?: ""}. Validez l'envoi à l'écran."
+                    }.getOrElse {
+                        "Aucune application compatible pour partager ce fichier."
+                    }
+                }
+                is VoxResult.Failure -> r.error.spokenMessage
+            }
+        }
+    }
+
+    private suspend fun callContact(name: String): String {        val contactList = contacts.loadContacts()
         val userSettings = settings.settings.first()
         val match = ContactMatcher.match(name, contactList, nicknames = userSettings.nicknames)
         return when (match) {
             is ContactMatch.Unique -> {
+                ambiguity.clear()
                 when (val r = callController.placeCall(match.number)) {
                     is VoxResult.Success -> "J'appelle ${match.contact.displayName} sur son ${match.contact.numbers.firstOrNull { it.number == match.number }?.kind ?: "numéro"}."
                     is VoxResult.Failure -> r.error.spokenMessage
                 }
             }
             is ContactMatch.Ambiguous -> {
-                val names = match.candidates.take(3).joinToString(", ") { it.displayName }
-                "Plusieurs contacts correspondent : $names. Lequel voulez-vous ?"
+                val names = match.candidates.take(3).map { it.displayName }
+                ambiguity.store(names)
+                "Plusieurs contacts correspondent : ${names.joinToString(", ")}. Lequel voulez-vous ?"
             }
-            ContactMatch.NotFound -> "Je n'ai pas trouvé de contact pour $name."
+            ContactMatch.NotFound -> {
+                ambiguity.clear()
+                "Je n'ai pas trouvé de contact pour $name."
+            }
         }
     }
 
@@ -252,7 +358,11 @@ class IntentRouter @Inject constructor(
         return messages.take(3).joinToString(". ") { "${it.sender} : ${it.text.take(100)}" }
     }
 
-    private fun navigate(destination: String): String {
+    private suspend fun navigate(rawDestination: String): String {
+        val destination = resolveFavorite(rawDestination)
+        if (destination == null) {
+            return "Je ne connais pas encore cette adresse. Enregistrez-la dans les paramètres, puis réessayez."
+        }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(destination)}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {
@@ -261,6 +371,78 @@ class IntentRouter @Inject constructor(
         }.getOrElse {
             "Aucune application de navigation compatible n'est installée."
         }
+    }
+
+    private suspend fun resolveFavorite(rawDestination: String): String? {
+        val t = rawDestination.lowercase()
+        val userSettings = settings.settings.first()
+        return when {
+            ("maison" in t || "domicile" in t || "chez moi" in t) ->
+                userSettings.homeAddress.ifBlank { null }
+            ("travail" in t || "bureau" in t) ->
+                userSettings.workAddress.ifBlank { null }
+            else -> rawDestination
+        }
+    }
+
+    private suspend fun translateDraft(intent: VoxIntent.TranslateDraft): String {
+        val content = intent.content ?: return "Je n'ai pas de message à traduire."
+        val code = SPOKEN_LANGUAGE_CODES[intent.language.lowercase()] ?: intent.language.lowercase()
+        return translator.translate(content, code).fold(
+            onSuccess = { "En ${intent.language} : $it" },
+            onFailure = {
+                "La traduction a échoué. Les modèles de langue se téléchargent une première " +
+                    "fois en ligne, puis fonctionnent hors connexion. Réessayez."
+            },
+        )
+    }
+
+    private fun summarizeMessages(): String {
+        val messages = notificationServiceInstance?.messages?.value ?: emptyList()
+        if (messages.isEmpty()) {
+            return "Je n'ai aucun message récent. Vérifiez que l'accès aux notifications est activé."
+        }
+        return com.voxdrive.ai.conversation.MessageSummarizer.summarize(
+            messages.map { com.voxdrive.ai.conversation.MessageSummarizer.Message(it.sender, it.text) },
+        )
+    }
+
+    private fun navigateToNextAppointment(): String {
+        return when (val r = calendar.nextWithLocation()) {
+            is VoxResult.Success -> {
+                val appointment = r.value
+                val intent = Intent(Intent.ACTION_VIEW, calendar.geoUri(appointment.location!!))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching {
+                    context.startActivity(intent)
+                    "Navigation vers ${appointment.title} à ${appointment.location}."
+                }.getOrElse {
+                    "Aucune application de navigation compatible n'est installée."
+                }
+            }
+            is VoxResult.Failure -> r.error.spokenMessage
+        }
+    }
+
+    private fun readAppointments(): String {
+        return when (val r = calendar.nextAppointments()) {
+            is VoxResult.Success ->
+                r.value.take(3).joinToString(". ") { calendar.spokenSummary(it) }
+            is VoxResult.Failure -> r.error.spokenMessage
+        }
+    }
+
+    private companion object {
+        val SPOKEN_LANGUAGE_CODES = mapOf(
+            "anglais" to "en",
+            "espagnol" to "es",
+            "arabe" to "ar",
+            "allemand" to "de",
+            "italien" to "it",
+            "francais" to "fr",
+            "français" to "fr",
+            "portugais" to "pt",
+        )
     }
 
     private fun VoxIntent.ReadMessages.channelName(): String? = this.channel?.name

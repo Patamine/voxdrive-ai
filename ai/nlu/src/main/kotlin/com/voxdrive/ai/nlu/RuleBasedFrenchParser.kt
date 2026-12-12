@@ -25,8 +25,15 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         }
 
         parseCall(t, utterance)?.let { return it }
+        parseCallHold(t, utterance)?.let { return it }
+        parseCallResume(t, utterance)?.let { return it }
+        parseCallMerge(t, utterance)?.let { return it }
+        parseSendFile(t, utterance)?.let { return it }
         parseMessage(t, utterance)?.let { return it }
         parseReply(t, utterance)?.let { return it }
+        parseAccessibility(t, utterance)?.let { return it }
+        parseTextAi(t, utterance)?.let { return it }
+        parseAppointments(t, utterance)?.let { return it }
         parseRead(t, utterance)?.let { return it }
         parseOpenApp(t, utterance)?.let { return it }
         parseVolume(t, utterance)?.let { return it }
@@ -208,6 +215,48 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         }
     }
 
+    private fun parseAccessibility(t: String, u: String): NluResult? {
+        if ("ecran" in t && ("lis" in t || "lit" in t || "que voit" in t)) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ReadScreen, 0.9f)
+        }
+        Regex("""\b(?:appuie|appuyer)\s+sur\s+(?<label>[a-z0-9' \-\.]{2,40})$""").find(t)?.let { m ->
+            val label = m.named("label").trim()
+            if (label.isNotEmpty()) return NluResult(u, UtteranceType.COMMAND, VoxIntent.TapElement(label), 0.9f)
+        }
+        if (t == "descends" || "page suivante" in t || "defile vers le bas" in t) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ScrollScreen(down = true), 0.9f)
+        }
+        if (t == "remonte" || "page precedente" in t || "defile vers le haut" in t) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ScrollScreen(down = false), 0.9f)
+        }
+        return null
+    }
+
+    private fun parseTextAi(t: String, u: String): NluResult? {
+        if ("reformule" in t || "reformule-moi" in t) {
+            val style = Regex("""(?:de maniere|de facon)\s+(?<style>[a-z ]{3,20})$""").find(t)?.named("style")?.trim()
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.Reformulate(style), 0.9f)
+        }
+        if ("traduis" in t || "traduire" in t) {
+            val lang = Regex("""\ben\s+(?<lang>anglais|espagnol|arabe|allemand|italien|francais|portugais)\b""").find(t)?.named("lang")
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.TranslateDraft(lang ?: "anglais"), 0.85f)
+        }
+        if ("resume" in t && ("message" in t || "messagerie" in t)) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.SummarizeMessages, 0.9f)
+        }
+        return null
+    }
+
+    private fun parseAppointments(t: String, u: String): NluResult? {
+        if ("prochain rendez-vous" in t) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.NavigateNextAppointment, 0.9f)
+        }
+        if ("rendez-vous" in t) {
+            return NluResult(u, UtteranceType.QUESTION, VoxIntent.ReadAppointments, 0.9f)
+        }
+        return null
+    }
+
     private fun parseNavigation(t: String, u: String): NluResult? {
         val navRegex = Regex(
             """(?:emmene-moi|emmene moi|conduis-moi|conduis moi|navigation vers|navigate vers|itineraire vers|trouve le chemin vers|va)\s+(?:a\s+|au\s+|chez\s+|vers\s+)?(?<dest>[a-z0-9' \-\.]{2,50})$""",
@@ -249,6 +298,55 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
             return NluResult(u, UtteranceType.CLARIFICATION, VoxIntent.Unknown(u), 0.9f)
         }
         return null
+    }
+
+    private fun parseCallHold(t: String, u: String): NluResult? {
+        if (Regex("""\b(?:mets?|mettez|mise)\s+(?:l'?appel\s+)?en\s+attente\b""").containsMatchIn(t) ||
+            "mets le premier appel en attente" in t
+        ) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.HoldCall, 0.9f)
+        }
+        return null
+    }
+
+    private fun parseCallResume(t: String, u: String): NluResult? {
+        if (Regex("""\b(?:reprend|reprenez)\s+(?:l'?appel|le premier appel|l'appel en attente)\b""").containsMatchIn(t) ||
+            "reprends l'appel" in t
+        ) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ResumeCall, 0.9f)
+        }
+        return null
+    }
+
+    private fun parseCallMerge(t: String, u: String): NluResult? {
+        if (Regex("""\b(?:fusionne|fusionner|merge)\b.*\b(?:appels?|appell?es|les deux)\b""").containsMatchIn(t) ||
+            "conferenc" in t
+        ) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.MergeCalls, 0.9f)
+        }
+        return null
+    }
+
+    private fun parseSendFile(t: String, u: String): NluResult? {
+        val shareRegex = Regex(
+            """\b(?:envoie|envoyer|partage|partager|transfere|transférer)\s+"""
+                + """(?:(?:ma|mon|le|la|l')\s+)?"""
+                + """(?:(?<kind>derniere photo|dernier fichier|dernier pdf|dernier document|derniere video|position actuelle|ma position|position))\b"""
+                + """(?<rest>.*)$""",
+        )
+        val m = shareRegex.find(t) ?: return null
+        val kindText = m.named("kind").trim()
+        val kind = when {
+            "photo" in kindText -> com.voxdrive.core.model.FileKind.PHOTO
+            "pdf" in kindText || "document" in kindText || "fichier" in kindText -> com.voxdrive.core.model.FileKind.DOCUMENT
+            "position" in kindText -> com.voxdrive.core.model.FileKind.POSITION
+            else -> return null
+        }
+        val rest = m.named("rest").trim().substringBefore(" sur ").trim()
+        val recipient = Regex(
+            """\b(?:a|au|aux|chez|vers)\s+(?<r>[a-z0-9' \-]{2,40})$""",
+        ).find(rest)?.named("r")?.trim()?.ifEmpty { null }
+        return NluResult(u, UtteranceType.COMMAND, VoxIntent.SendFile(kind, recipient), 0.85f)
     }
 
     private fun MatchResult.named(name: String): String =

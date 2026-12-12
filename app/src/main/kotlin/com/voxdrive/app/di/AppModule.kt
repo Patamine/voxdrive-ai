@@ -11,7 +11,7 @@ import com.voxdrive.voice.engine.AndroidTtsEngine
 import com.voxdrive.voice.engine.SpeechEngine
 import com.voxdrive.voice.engine.TtsEngine
 import com.voxdrive.voice.engine.WakeWordDetector
-import com.voxdrive.voice.engine.UnavailableWakeWordDetector
+import com.voxdrive.voice.engine.PorcupineWakeWordDetector
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -41,8 +41,15 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideConversationEngine(parser: IntentParser): ConversationEngine =
-        ConversationEngine(parser)
+    fun provideConversationEngine(
+        parser: IntentParser,
+        ambiguityRegistry: com.voxdrive.app.intents.AmbiguityRegistry,
+        llmGateway: com.voxdrive.ai.nlu.LlmGateway,
+    ): ConversationEngine = ConversationEngine(
+        parser = parser,
+        ambiguityResolver = { utterance -> ambiguityRegistry.match(utterance) },
+        llmGateway = llmGateway,
+    )
 }
 
 @Module
@@ -59,6 +66,14 @@ abstract class BindsModule {
     abstract fun bindTtsEngine(impl: AndroidTtsEngine): TtsEngine
 
     @Binds
-    abstract fun bindWakeWordDetector(impl: UnavailableWakeWordDetector): WakeWordDetector
+    abstract fun bindLlmGateway(impl: com.voxdrive.app.ai.CloudLlmGateway): com.voxdrive.ai.nlu.LlmGateway
+
+    @Binds
+    abstract fun bindTranslationGateway(
+        impl: com.voxdrive.app.ai.MlKitTranslator,
+    ): com.voxdrive.ai.conversation.TranslationGateway
+
+    @Binds
+    abstract fun bindWakeWordDetector(impl: PorcupineWakeWordDetector): WakeWordDetector
 
 }

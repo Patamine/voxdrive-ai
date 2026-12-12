@@ -2,6 +2,7 @@ package com.voxdrive.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -65,6 +67,33 @@ fun SettingsScreen(viewModel: DashboardViewModel = hiltViewModel()) {
                     valueRange = 0.5f..2.0f,
                 )
                 Text("Vitesse : ${"%.1f".format(settings.speechRate)}x")
+            }
+        }
+
+        Card {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Commandes personnalisées", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Associez une phrase courte à une commande existante. Exemple : « papa » → « appelle papa ».",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                var newTrigger by remember { mutableStateOf("") }
+                var newAction by remember { mutableStateOf("") }
+                OutlinedTextField(value = newTrigger, onValueChange = { newTrigger = it }, label = { Text("Phrase déclencheuse") })
+                OutlinedTextField(value = newAction, onValueChange = { newAction = it }, label = { Text("Commande associée") })
+                TextButton(
+                    onClick = {
+                        viewModel.addCustomCommand(newTrigger, newAction)
+                        newTrigger = ""
+                        newAction = ""
+                    },
+                ) { Text("Ajouter") }
+                settings.customCommands.forEach { (trigger, action) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("« $trigger » → $action", modifier = Modifier.weight(1f))
+                        TextButton(onClick = { viewModel.removeCustomCommand(trigger) }) { Text("Supprimer") }
+                    }
+                }
             }
         }
 

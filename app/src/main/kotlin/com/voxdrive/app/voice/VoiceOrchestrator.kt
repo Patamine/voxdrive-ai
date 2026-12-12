@@ -93,12 +93,15 @@ class VoiceOrchestrator @Inject constructor(
         _state.value = AssistantState.PROCESSING
         _transcript.value = utterance
         scope.launch {
+            val userSettings = settings.settings.first()
+            val effective = userSettings.customCommands[utterance.trim().lowercase()] ?: utterance
             val context = ConversationContext(
                 driving = driving.driving.value,
                 vehicleStopped = driving.vehicleStopped.value,
+                lastReceivedText = com.voxdrive.feature.messaging.NotificationRegistry.lastMessageText,
             )
-            val step = conversation.handle(utterance, context)
-            render(step, utterance, scope)
+            val step = conversation.handle(effective, context)
+            render(step, effective, scope)
         }
     }
 

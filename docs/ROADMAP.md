@@ -11,7 +11,7 @@
 - [x] Mode conduite + activation Bluetooth enregistrée
 - [x] Gestion des permissions + écran Diagnostic honnête
 - [x] Historique facultatif (Room), réglages (DataStore)
-- [x] Tests unitaires (35) + tests instrumentés
+- [x] Tests unitaires (47) + tests instrumentés
 - [x] Workflow CI GitHub Actions (build + tests à chaque push/PR)
 
 ## Phase 2 — Fonctions avancées
@@ -24,11 +24,13 @@
 - [ ] Android Auto : reporté — nécessite un MediaBrowserService complet et la validation de Google (catégories conductor) ; les commandes multimédias fonctionnent déjà via MediaSession
 
 ## Phase 3 — Intelligence artificielle
-- [ ] LLM local embarqué (modèle léger) + cloud opt-in via LlmGateway
-- [ ] Reformulation, traduction (ML Kit), résumés
-- [ ] Reconnaissance hors connexion améliorée (whisper.cpp/Vosk)
-- [ ] Personnalisation des commandes utilisateur
-- [ ] Gestion fine des ambiguïtés (désambiguïsation vocale guidée)
+- [ ] LLM local embarqué (modèle léger) + cloud opt-in via LlmGateway (interface prête, implémentation à venir)
+- [x] Reformulation (TextRefiner local : professionnel, plus court, plus poli) — enrichissement LLM possible plus tard
+- [x] Traduction ML Kit embarquée (MlKitTranslator, détection de langue, modèles téléchargés une fois puis hors connexion)
+- [x] Résumés des messages (MessageSummarizer local, groupement par expéditeur)
+- [ ] Reconnaissance hors connexion améliorée (whisper.cpp/Vosk) — reporté, coût d'intégration élevé
+- [x] Personnalisation des commandes utilisateur (phrase déclencheuse → commande, réglages + DataStore)
+- [x] Gestion fine des ambiguïtés (AmbiguityRegistry : « le premier », « Sophie » après une liste de contacts)
 
 ## Phase 4 — Accessibilité et industrialisation
 - [ ] AccessibilityService encadré (lecture d'écran, navigation vocale, validation des règles Play)

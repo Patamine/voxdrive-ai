@@ -31,6 +31,7 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         parseSendFile(t, utterance)?.let { return it }
         parseMessage(t, utterance)?.let { return it }
         parseReply(t, utterance)?.let { return it }
+        parseTextAi(t, utterance)?.let { return it }
         parseAppointments(t, utterance)?.let { return it }
         parseRead(t, utterance)?.let { return it }
         parseOpenApp(t, utterance)?.let { return it }
@@ -211,6 +212,21 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         } else {
             NluResult(u, UtteranceType.COMMAND, VoxIntent.SetAlarm(null, null), 0.8f)
         }
+    }
+
+    private fun parseTextAi(t: String, u: String): NluResult? {
+        if ("reformule" in t || "reformule-moi" in t) {
+            val style = Regex("""(?:de maniere|de facon)\s+(?<style>[a-z ]{3,20})$""").find(t)?.named("style")?.trim()
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.Reformulate(style), 0.9f)
+        }
+        if ("traduis" in t || "traduire" in t) {
+            val lang = Regex("""\ben\s+(?<lang>anglais|espagnol|arabe|allemand|italien|francais|portugais)\b""").find(t)?.named("lang")
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.TranslateDraft(lang ?: "anglais"), 0.85f)
+        }
+        if ("resume" in t && ("message" in t || "messagerie" in t)) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.SummarizeMessages, 0.9f)
+        }
+        return null
     }
 
     private fun parseAppointments(t: String, u: String): NluResult? {

@@ -41,8 +41,12 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideConversationEngine(parser: IntentParser): ConversationEngine =
-        ConversationEngine(parser)
+    fun provideConversationEngine(
+        parser: IntentParser,
+        ambiguityRegistry: com.voxdrive.app.intents.AmbiguityRegistry,
+    ): ConversationEngine = ConversationEngine(parser) { utterance ->
+        ambiguityRegistry.match(utterance)
+    }
 }
 
 @Module
@@ -57,6 +61,11 @@ abstract class BindsModule {
 
     @Binds
     abstract fun bindTtsEngine(impl: AndroidTtsEngine): TtsEngine
+
+    @Binds
+    abstract fun bindTranslationGateway(
+        impl: com.voxdrive.app.ai.MlKitTranslator,
+    ): com.voxdrive.ai.conversation.TranslationGateway
 
     @Binds
     abstract fun bindWakeWordDetector(impl: PorcupineWakeWordDetector): WakeWordDetector

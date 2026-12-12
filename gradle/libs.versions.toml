@@ -19,6 +19,8 @@ androidxJunit = "1.2.1"
 espresso = "3.6.1"
 
 [libraries]
+mlkit-translate = { module = "com.google.mlkit:translate", version = "17.0.2" }
+mlkit-language-id = { module = "com.google.mlkit:language-id", version = "17.0.6" }
 porcupine-android = { module = "ai.picovoice:porcupine-android", version.ref = "porcupine" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }

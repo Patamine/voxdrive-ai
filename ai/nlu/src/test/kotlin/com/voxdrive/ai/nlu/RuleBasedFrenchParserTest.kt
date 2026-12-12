@@ -173,6 +173,26 @@ class RuleBasedFrenchParserTest {
     }
 
     @Test
+    fun `reformulate intent with style`() {
+        val intent = command("reformule ce message de maniere professionnelle") as VoxIntent.Reformulate
+        assertEquals("professionnelle", intent.style)
+        assertEquals(VoxIntent.Reformulate(null), command("reformule ce message"))
+    }
+
+    @Test
+    fun `translate intent extracts language`() {
+        val intent = command("traduis ce message en anglais") as VoxIntent.TranslateDraft
+        assertEquals("anglais", intent.language)
+        assertEquals(VoxIntent.TranslateDraft("espagnol"), command("traduis ce message en espagnol"))
+    }
+
+    @Test
+    fun `summarize messages intent`() {
+        assertEquals(VoxIntent.SummarizeMessages, command("resume-moi mes messages"))
+        assertEquals(VoxIntent.SummarizeMessages, command("resume la messagerie"))
+    }
+
+    @Test
     fun `send file without recipient is preserved for slot filling`() {
         val res = parser.parse("envoie ma derniere photo")
         val intent = res.intent as VoxIntent.SendFile

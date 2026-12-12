@@ -41,6 +41,8 @@ class IntentRouter @Inject constructor(
     private val driving: DrivingModeManager,
     private val sendFileController: com.voxdrive.feature.messaging.SendFileController,
     private val calendar: com.voxdrive.feature.device.CalendarController,
+    private val translator: com.voxdrive.ai.conversation.TranslationGateway,
+    private val ambiguity: AmbiguityRegistry,
 ) {
 
     suspend fun execute(intent: VoxIntent): String = when (intent) {
@@ -169,6 +171,9 @@ class IntentRouter @Inject constructor(
         is VoxIntent.Navigate -> navigate(intent.destination ?: "")
         VoxIntent.NavigateNextAppointment -> navigateToNextAppointment()
         VoxIntent.ReadAppointments -> readAppointments()
+        is VoxIntent.Reformulate -> "La reformulation est gérée dans la conversation en cours."
+        is VoxIntent.TranslateDraft -> translateDraft(intent)
+        VoxIntent.SummarizeMessages -> summarizeMessages()
         is VoxIntent.MediaControl -> when (val r = media.execute(intent.action)) {
             is VoxResult.Success -> "C'est fait."
             is VoxResult.Failure -> r.error.spokenMessage
@@ -229,16 +234,21 @@ class IntentRouter @Inject constructor(
         val match = ContactMatcher.match(name, contactList, nicknames = userSettings.nicknames)
         return when (match) {
             is ContactMatch.Unique -> {
+                ambiguity.clear()
                 when (val r = callController.placeCall(match.number)) {
                     is VoxResult.Success -> "J'appelle ${match.contact.displayName} sur son ${match.contact.numbers.firstOrNull { it.number == match.number }?.kind ?: "numéro"}."
                     is VoxResult.Failure -> r.error.spokenMessage
                 }
             }
             is ContactMatch.Ambiguous -> {
-                val names = match.candidates.take(3).joinToString(", ") { it.displayName }
-                "Plusieurs contacts correspondent : $names. Lequel voulez-vous ?"
+                val names = match.candidates.take(3).map { it.displayName }
+                ambiguity.store(names)
+                "Plusieurs contacts correspondent : ${names.joinToString(", ")}. Lequel voulez-vous ?"
             }
-            ContactMatch.NotFound -> "Je n'ai pas trouvé de contact pour $name."
+            ContactMatch.NotFound -> {
+                ambiguity.clear()
+                "Je n'ai pas trouvé de contact pour $name."
+            }
         }
     }
 
@@ -357,6 +367,28 @@ class IntentRouter @Inject constructor(
         }
     }
 
+    private suspend fun translateDraft(intent: VoxIntent.TranslateDraft): String {
+        val content = intent.content ?: return "Je n'ai pas de message à traduire."
+        val code = SPOKEN_LANGUAGE_CODES[intent.language.lowercase()] ?: intent.language.lowercase()
+        return translator.translate(content, code).fold(
+            onSuccess = { "En ${intent.language} : $it" },
+            onFailure = {
+                "La traduction a échoué. Les modèles de langue se téléchargent une première " +
+                    "fois en ligne, puis fonctionnent hors connexion. Réessayez."
+            },
+        )
+    }
+
+    private fun summarizeMessages(): String {
+        val messages = notificationServiceInstance?.messages?.value ?: emptyList()
+        if (messages.isEmpty()) {
+            return "Je n'ai aucun message récent. Vérifiez que l'accès aux notifications est activé."
+        }
+        return com.voxdrive.ai.conversation.MessageSummarizer.summarize(
+            messages.map { com.voxdrive.ai.conversation.MessageSummarizer.Message(it.sender, it.text) },
+        )
+    }
+
     private fun navigateToNextAppointment(): String {
         return when (val r = calendar.nextWithLocation()) {
             is VoxResult.Success -> {
@@ -380,6 +412,19 @@ class IntentRouter @Inject constructor(
                 r.value.take(3).joinToString(". ") { calendar.spokenSummary(it) }
             is VoxResult.Failure -> r.error.spokenMessage
         }
+    }
+
+    private companion object {
+        val SPOKEN_LANGUAGE_CODES = mapOf(
+            "anglais" to "en",
+            "espagnol" to "es",
+            "arabe" to "ar",
+            "allemand" to "de",
+            "italien" to "it",
+            "francais" to "fr",
+            "français" to "fr",
+            "portugais" to "pt",
+        )
     }
 
     private fun VoxIntent.ReadMessages.channelName(): String? = this.channel?.name

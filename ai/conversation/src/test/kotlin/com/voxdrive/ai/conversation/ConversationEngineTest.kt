@@ -93,4 +93,40 @@ class ConversationEngineTest {
         val step = engine.handle("Quel temps fera-t-il demain", ConversationContext())
         assertTrue(step is ConversationStep.Speak)
     }
+
+
+    @Test
+    fun `reformulate rewrites the pending draft`() {
+        engine.handle("envoie un message a pierre", ConversationContext())
+        engine.handle("je suis en retard", ConversationContext())
+        val step = engine.handle("reformule de maniere professionnelle", ConversationContext())
+        assertTrue(step is ConversationStep.Speak)
+        assertTrue((step as ConversationStep.Speak).text.contains("Bonjour"))
+        val confirm = engine.handle("oui", ConversationContext())
+        assertTrue(confirm is ConversationStep.Execute)
+        val intent = (confirm as ConversationStep.Execute).intent as VoxIntent.SendMessage
+        assertTrue(intent.content!!.startsWith("Bonjour"))
+    }
+
+    @Test
+    fun `translate resolves the pending draft content`() {
+        engine.handle("envoie un message a pierre", ConversationContext())
+        engine.handle("je serai la dans une heure", ConversationContext())
+        val step = engine.handle("traduis ce message en anglais", ConversationContext())
+        assertTrue(step is ConversationStep.Execute)
+        val intent = (step as ConversationStep.Execute).intent as VoxIntent.TranslateDraft
+        assertEquals("je serai la dans une heure", intent.content)
+    }
+
+    @Test
+    fun `ambiguity resolver maps follow-up to a call`() {
+        val engine = ConversationEngine(RuleBasedFrenchParser()) { answer ->
+            if (answer == "le premier") "Sophie Dupont" else null
+        }
+        val confirm = engine.handle("le premier", ConversationContext())
+        assertTrue(confirm is ConversationStep.Confirm)
+        val step = engine.handle("oui", ConversationContext())
+        assertTrue(step is ConversationStep.Execute)
+        assertEquals("sophie dupont", ((step as ConversationStep.Execute).intent as VoxIntent.CallContact).name)
+    }
 }

@@ -31,6 +31,9 @@ sealed interface VoxIntent {
     data object NavigateNextAppointment : VoxIntent
     data object ReadAppointments : VoxIntent
     data class MediaControl(val action: MediaAction) : VoxIntent
+    data class Reformulate(val style: String? = null) : VoxIntent
+    data class TranslateDraft(val language: String, val content: String? = null) : VoxIntent
+    data object SummarizeMessages : VoxIntent
     data object ReadNotifications : VoxIntent
     data class ReplyNotification(val content: String? = null) : VoxIntent
     data class DrivingMode(val on: Boolean) : VoxIntent

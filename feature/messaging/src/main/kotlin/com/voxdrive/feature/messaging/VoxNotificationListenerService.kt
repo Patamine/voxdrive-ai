@@ -49,6 +49,7 @@ class VoxNotificationListenerService : NotificationListenerService() {
             hasReplyAction = hasReply,
         )
         _messages.value = (listOf(message) + _messages.value).take(50)
+        NotificationRegistry.lastMessageText = message.text
         if (hasReply) {
             NotificationRegistry.lastReplyable = sbn
         }

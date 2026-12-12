@@ -89,6 +89,15 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setSpeechRate(rate) }
     }
 
+    fun addCustomCommand(trigger: String, action: String) {
+        if (trigger.isBlank() || action.isBlank()) return
+        viewModelScope.launch { settingsRepository.addCustomCommand(trigger.trim().lowercase(), action.trim()) }
+    }
+
+    fun removeCustomCommand(trigger: String) {
+        viewModelScope.launch { settingsRepository.removeCustomCommand(trigger) }
+    }
+
     fun clearHistory() {
         viewModelScope.launch { settingsRepository.setKeepHistory(true) }
     }

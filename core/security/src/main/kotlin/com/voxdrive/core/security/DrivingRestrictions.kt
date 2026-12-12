@@ -25,6 +25,7 @@ object DrivingRestrictions {
             VoxIntent.RejectCall, VoxIntent.HangUp, VoxIntent.Redial, VoxIntent.ToggleSpeaker,
             VoxIntent.HoldCall, VoxIntent.ResumeCall, VoxIntent.MergeCalls,
             VoxIntent.NavigateNextAppointment, VoxIntent.ReadAppointments,
+            VoxIntent.SummarizeMessages,
             -> Decision.ALLOW
             is VoxIntent.OpenApp, is VoxIntent.Navigate -> Decision.ALLOW
             is VoxIntent.SetVolume, is VoxIntent.Torch, VoxIntent.Battery,
@@ -32,6 +33,7 @@ object DrivingRestrictions {
             is VoxIntent.MediaControl, is VoxIntent.DrivingMode,
             VoxIntent.Stop, VoxIntent.Help,
             -> Decision.ALLOW
+            is VoxIntent.Reformulate, is VoxIntent.TranslateDraft -> Decision.ALLOW
             is VoxIntent.SendFile -> if (vehicleStopped) Decision.ALLOW else Decision.DEFER
             is VoxIntent.SetAlarm, is VoxIntent.SetTimer ->
                 if (vehicleStopped) Decision.ALLOW else Decision.DEFER

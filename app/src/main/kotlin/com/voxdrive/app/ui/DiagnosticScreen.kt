@@ -94,6 +94,7 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
                         Manifest.permission.CALL_PHONE,
                         Manifest.permission.SEND_SMS,
                         Manifest.permission.POST_NOTIFICATIONS,
+                        Manifest.permission.READ_CALENDAR,
                     ),
                 )
             },
@@ -104,6 +105,11 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
             onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
         ) {
             Text("Accès aux notifications (lecture des messages)")
+        }
+        Button(
+            onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)) },
+        ) {
+            Text("Assistant vocal par défaut (rôle système)")
         }
         if (report?.isDefaultDialer == false) {
             Button(

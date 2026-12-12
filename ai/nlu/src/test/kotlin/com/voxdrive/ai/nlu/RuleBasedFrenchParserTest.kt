@@ -161,6 +161,18 @@ class RuleBasedFrenchParserTest {
     }
 
     @Test
+    fun `navigate to next appointment intent`() {
+        assertEquals(VoxIntent.NavigateNextAppointment, command("lance la navigation vers mon prochain rendez-vous"))
+        assertEquals(VoxIntent.NavigateNextAppointment, command("emmene-moi a mon prochain rendez-vous"))
+    }
+
+    @Test
+    fun `read appointments intent`() {
+        assertEquals(VoxIntent.ReadAppointments, command("quels sont mes prochains rendez-vous"))
+        assertEquals(VoxIntent.ReadAppointments, command("lis mes rendez-vous"))
+    }
+
+    @Test
     fun `send file without recipient is preserved for slot filling`() {
         val res = parser.parse("envoie ma derniere photo")
         val intent = res.intent as VoxIntent.SendFile

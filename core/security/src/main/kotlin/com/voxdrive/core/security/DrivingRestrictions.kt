@@ -24,6 +24,7 @@ object DrivingRestrictions {
             is VoxIntent.CallContact, is VoxIntent.CallNumber, VoxIntent.AnswerCall,
             VoxIntent.RejectCall, VoxIntent.HangUp, VoxIntent.Redial, VoxIntent.ToggleSpeaker,
             VoxIntent.HoldCall, VoxIntent.ResumeCall, VoxIntent.MergeCalls,
+            VoxIntent.NavigateNextAppointment, VoxIntent.ReadAppointments,
             -> Decision.ALLOW
             is VoxIntent.OpenApp, is VoxIntent.Navigate -> Decision.ALLOW
             is VoxIntent.SetVolume, is VoxIntent.Torch, VoxIntent.Battery,

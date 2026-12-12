@@ -214,6 +214,8 @@ class ConversationEngine(private val parser: IntentParser) {
         is VoxIntent.OpenApp -> "J'ouvre ${intent.appName}."
         is VoxIntent.ReadMessages -> "Je lis vos messages ${intent.channel?.displayName ?: ""}."
         is VoxIntent.DrivingMode -> if (intent.on) "Mode conduite activé." else "Mode conduite désactivé."
+        VoxIntent.NavigateNextAppointment -> "Je lance la navigation vers votre prochain rendez-vous."
+        VoxIntent.ReadAppointments -> "Je consulte vos prochains rendez-vous."
         else -> "D'accord."
     }
 

@@ -28,6 +28,8 @@ sealed interface VoxIntent {
     data class SetAlarm(val hour: Int? = null, val minute: Int? = null) : VoxIntent
     data class SetTimer(val seconds: Int? = null) : VoxIntent
     data class Navigate(val destination: String? = null) : VoxIntent
+    data object NavigateNextAppointment : VoxIntent
+    data object ReadAppointments : VoxIntent
     data class MediaControl(val action: MediaAction) : VoxIntent
     data object ReadNotifications : VoxIntent
     data class ReplyNotification(val content: String? = null) : VoxIntent

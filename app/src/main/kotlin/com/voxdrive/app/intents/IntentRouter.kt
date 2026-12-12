@@ -40,6 +40,7 @@ class IntentRouter @Inject constructor(
     private val media: MediaCommandController,
     private val driving: DrivingModeManager,
     private val sendFileController: com.voxdrive.feature.messaging.SendFileController,
+    private val calendar: com.voxdrive.feature.device.CalendarController,
 ) {
 
     suspend fun execute(intent: VoxIntent): String = when (intent) {
@@ -166,6 +167,8 @@ class IntentRouter @Inject constructor(
             is VoxResult.Failure -> r.error.spokenMessage
         }
         is VoxIntent.Navigate -> navigate(intent.destination ?: "")
+        VoxIntent.NavigateNextAppointment -> navigateToNextAppointment()
+        VoxIntent.ReadAppointments -> readAppointments()
         is VoxIntent.MediaControl -> when (val r = media.execute(intent.action)) {
             is VoxResult.Success -> "C'est fait."
             is VoxResult.Failure -> r.error.spokenMessage
@@ -327,7 +330,11 @@ class IntentRouter @Inject constructor(
         return messages.take(3).joinToString(". ") { "${it.sender} : ${it.text.take(100)}" }
     }
 
-    private fun navigate(destination: String): String {
+    private suspend fun navigate(rawDestination: String): String {
+        val destination = resolveFavorite(rawDestination)
+        if (destination == null) {
+            return "Je ne connais pas encore cette adresse. Enregistrez-la dans les paramètres, puis réessayez."
+        }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(destination)}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {
@@ -335,6 +342,43 @@ class IntentRouter @Inject constructor(
             "Je lance la navigation vers $destination."
         }.getOrElse {
             "Aucune application de navigation compatible n'est installée."
+        }
+    }
+
+    private suspend fun resolveFavorite(rawDestination: String): String? {
+        val t = rawDestination.lowercase()
+        val userSettings = settings.settings.first()
+        return when {
+            ("maison" in t || "domicile" in t || "chez moi" in t) ->
+                userSettings.homeAddress.ifBlank { null }
+            ("travail" in t || "bureau" in t) ->
+                userSettings.workAddress.ifBlank { null }
+            else -> rawDestination
+        }
+    }
+
+    private fun navigateToNextAppointment(): String {
+        return when (val r = calendar.nextWithLocation()) {
+            is VoxResult.Success -> {
+                val appointment = r.value
+                val intent = Intent(Intent.ACTION_VIEW, calendar.geoUri(appointment.location!!))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching {
+                    context.startActivity(intent)
+                    "Navigation vers ${appointment.title} à ${appointment.location}."
+                }.getOrElse {
+                    "Aucune application de navigation compatible n'est installée."
+                }
+            }
+            is VoxResult.Failure -> r.error.spokenMessage
+        }
+    }
+
+    private fun readAppointments(): String {
+        return when (val r = calendar.nextAppointments()) {
+            is VoxResult.Success ->
+                r.value.take(3).joinToString(". ") { calendar.spokenSummary(it) }
+            is VoxResult.Failure -> r.error.spokenMessage
         }
     }
 

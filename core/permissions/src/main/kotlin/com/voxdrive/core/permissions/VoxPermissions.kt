@@ -27,6 +27,10 @@ enum class VoxPermission(val manifestName: String, val explanation: String) {
         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else "",
         "Nécessaire pour afficher la notification d'activation de l'assistant.",
     ),
+    CALENDAR(
+        Manifest.permission.READ_CALENDAR,
+        "Nécessaire pour lire vos prochains rendez-vous et lancer la navigation vers le prochain. Jamais transmis au cloud.",
+    ),
     BLUETOOTH(
         if (Build.VERSION.SDK_INT >= 31) Manifest.permission.BLUETOOTH_CONNECT else "",
         "Nécessaire pour détecter la connexion à votre voiture et activer le mode conduite.",

@@ -31,6 +31,7 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         parseSendFile(t, utterance)?.let { return it }
         parseMessage(t, utterance)?.let { return it }
         parseReply(t, utterance)?.let { return it }
+        parseAppointments(t, utterance)?.let { return it }
         parseRead(t, utterance)?.let { return it }
         parseOpenApp(t, utterance)?.let { return it }
         parseVolume(t, utterance)?.let { return it }
@@ -210,6 +211,16 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         } else {
             NluResult(u, UtteranceType.COMMAND, VoxIntent.SetAlarm(null, null), 0.8f)
         }
+    }
+
+    private fun parseAppointments(t: String, u: String): NluResult? {
+        if ("prochain rendez-vous" in t) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.NavigateNextAppointment, 0.9f)
+        }
+        if ("rendez-vous" in t) {
+            return NluResult(u, UtteranceType.QUESTION, VoxIntent.ReadAppointments, 0.9f)
+        }
+        return null
     }
 
     private fun parseNavigation(t: String, u: String): NluResult? {

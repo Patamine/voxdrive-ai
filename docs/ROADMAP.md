@@ -11,16 +11,17 @@
 - [x] Mode conduite + activation Bluetooth enregistrée
 - [x] Gestion des permissions + écran Diagnostic honnête
 - [x] Historique facultatif (Room), réglages (DataStore)
-- [x] Tests unitaires (33) + tests instrumentés
+- [x] Tests unitaires (35) + tests instrumentés
+- [x] Workflow CI GitHub Actions (build + tests à chaque push/PR)
 
 ## Phase 2 — Fonctions avancées
 - [x] Adaptateur mot-clé Porcupine (clé via propriété Gradle `voxPorcupineAccessKey`, jamais dans le dépôt ; `.ppn` personnalisé depuis assets/keywords)
 - [x] Téléphone par défaut (demande assistée ROLE_DIALER dans l'écran Diagnostic)
 - [x] Double appel : attente, reprise, fusion (Call.hold/unhold/conference) + commandes vocales françaises
 - [x] Partage de fichiers vocal (MediaStore, ACTION_SEND, position geo:) avec annonce et confirmation
-- [ ] Intents de navigation avancés (favoris, prochains rendez-vous)
-- [ ] Assistant vocal par défaut (ROLE_VOICE_INTERACTION)
-- [ ] Android Auto (déclaration catégories conductor)
+- [x] Intents de navigation avancés : favoris maison/travail (DataStore) + prochains rendez-vous (CalendarContract, READ_CALENDAR)
+- [x] Assistant vocal par défaut (VoxVoiceInteractionService ROLE_VOICE_INTERACTION + session minimale, sélection utilisateur dans les réglages système)
+- [ ] Android Auto : reporté — nécessite un MediaBrowserService complet et la validation de Google (catégories conductor) ; les commandes multimédias fonctionnent déjà via MediaSession
 
 ## Phase 3 — Intelligence artificielle
 - [ ] LLM local embarqué (modèle léger) + cloud opt-in via LlmGateway

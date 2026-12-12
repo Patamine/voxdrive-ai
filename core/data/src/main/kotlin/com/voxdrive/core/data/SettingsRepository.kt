@@ -34,6 +34,8 @@ class SettingsRepository @Inject constructor(
         val favoriteContacts = stringSetPreferencesKey("favorite_contacts")
         val registeredBtDevices = stringSetPreferencesKey("registered_bt_devices")
         val language = stringPreferencesKey("language")
+        val homeAddress = stringPreferencesKey("home_address")
+        val workAddress = stringPreferencesKey("work_address")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -51,6 +53,8 @@ class SettingsRepository @Inject constructor(
             favoriteContacts = prefs[Keys.favoriteContacts] ?: emptySet(),
             registeredBluetoothDevices = prefs[Keys.registeredBtDevices] ?: emptySet(),
             languageTag = prefs[Keys.language] ?: "fr-FR",
+            homeAddress = prefs[Keys.homeAddress] ?: "",
+            workAddress = prefs[Keys.workAddress] ?: "",
         )
     }
 
@@ -67,6 +71,8 @@ class SettingsRepository @Inject constructor(
     suspend fun registerBluetoothDevice(address: String) =
         edit { it[Keys.registeredBtDevices] = (it[Keys.registeredBtDevices] ?: emptySet()) + address }
     suspend fun setLanguage(value: String) = edit { it[Keys.language] = value }
+    suspend fun setHomeAddress(value: String) = edit { it[Keys.homeAddress] = value }
+    suspend fun setWorkAddress(value: String) = edit { it[Keys.workAddress] = value }
 
     suspend fun addNickname(contactName: String, nickname: String) {
         edit { prefs ->

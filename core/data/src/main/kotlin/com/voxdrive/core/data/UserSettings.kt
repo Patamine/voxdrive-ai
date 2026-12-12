@@ -14,4 +14,6 @@ data class UserSettings(
     val nicknames: Map<String, String> = emptyMap(),
     val registeredBluetoothDevices: Set<String> = emptySet(),
     val languageTag: String = "fr-FR",
+    val homeAddress: String = "",
+    val workAddress: String = "",
 )

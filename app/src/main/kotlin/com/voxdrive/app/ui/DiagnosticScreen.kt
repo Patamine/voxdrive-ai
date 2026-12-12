@@ -111,6 +111,11 @@ fun DiagnosticScreen(viewModel: DashboardViewModel = hiltViewModel()) {
         ) {
             Text("Assistant vocal par défaut (rôle système)")
         }
+        Button(
+            onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        ) {
+            Text("Navigation vocale (service d'accessibilité)")
+        }
         if (report?.isDefaultDialer == false) {
             Button(
                 enabled = report.canBeDefaultDialer && viewModel.dialerRoleRequestIntent() != null,

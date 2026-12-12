@@ -31,6 +31,7 @@ object ConfirmationPolicy {
         VoxIntent.HoldCall, VoxIntent.ResumeCall, VoxIntent.MergeCalls,
         VoxIntent.NavigateNextAppointment, VoxIntent.ReadAppointments,
         VoxIntent.SummarizeMessages, is VoxIntent.Reformulate, is VoxIntent.TranslateDraft,
+        VoxIntent.ReadScreen, is VoxIntent.TapElement, is VoxIntent.ScrollScreen,
         VoxIntent.Redial, VoxIntent.Stop, VoxIntent.Help,
         -> false
         is VoxIntent.Unknown -> true

@@ -11,4 +11,5 @@ dependencies {
     api(project(":ai:nlu"))
     implementation(project(":core:security"))
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.core)
 }

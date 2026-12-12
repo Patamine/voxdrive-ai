@@ -34,6 +34,9 @@ object DrivingRestrictions {
             VoxIntent.Stop, VoxIntent.Help,
             -> Decision.ALLOW
             is VoxIntent.Reformulate, is VoxIntent.TranslateDraft -> Decision.ALLOW
+            VoxIntent.ReadScreen -> Decision.ALLOW
+            is VoxIntent.TapElement, is VoxIntent.ScrollScreen ->
+                if (driving) Decision.DEFER else Decision.ALLOW
             is VoxIntent.SendFile -> if (vehicleStopped) Decision.ALLOW else Decision.DEFER
             is VoxIntent.SetAlarm, is VoxIntent.SetTimer ->
                 if (vehicleStopped) Decision.ALLOW else Decision.DEFER

@@ -193,6 +193,16 @@ class RuleBasedFrenchParserTest {
     }
 
     @Test
+    fun `accessibility intents`() {
+        assertEquals(VoxIntent.ReadScreen, command("lis ce qui est affiche a l'ecran"))
+        val tap = command("appuie sur rechercher") as VoxIntent.TapElement
+        assertEquals("rechercher", tap.label)
+        assertEquals(VoxIntent.ScrollScreen(true), command("descends"))
+        assertEquals(VoxIntent.ScrollScreen(true), command("page suivante"))
+        assertEquals(VoxIntent.ScrollScreen(false), command("remonte"))
+    }
+
+    @Test
     fun `send file without recipient is preserved for slot filling`() {
         val res = parser.parse("envoie ma derniere photo")
         val intent = res.intent as VoxIntent.SendFile

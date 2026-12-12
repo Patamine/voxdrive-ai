@@ -44,9 +44,12 @@ object AppModule {
     fun provideConversationEngine(
         parser: IntentParser,
         ambiguityRegistry: com.voxdrive.app.intents.AmbiguityRegistry,
-    ): ConversationEngine = ConversationEngine(parser) { utterance ->
-        ambiguityRegistry.match(utterance)
-    }
+        llmGateway: com.voxdrive.ai.nlu.LlmGateway,
+    ): ConversationEngine = ConversationEngine(
+        parser = parser,
+        ambiguityResolver = { utterance -> ambiguityRegistry.match(utterance) },
+        llmGateway = llmGateway,
+    )
 }
 
 @Module
@@ -61,6 +64,9 @@ abstract class BindsModule {
 
     @Binds
     abstract fun bindTtsEngine(impl: AndroidTtsEngine): TtsEngine
+
+    @Binds
+    abstract fun bindLlmGateway(impl: com.voxdrive.app.ai.CloudLlmGateway): com.voxdrive.ai.nlu.LlmGateway
 
     @Binds
     abstract fun bindTranslationGateway(

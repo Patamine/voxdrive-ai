@@ -30,6 +30,10 @@
   `voxPorcupineAccessKey` (ex. `gradle assembleDebug -PvoxPorcupineAccessKey=...`,
   ou `voxPorcupineAccessKey=...` dans `~/.gradle/gradle.properties`). Sans clé,
   la détection reste indisponible sans rien casser.
+- L'API LLM (optionnelle) est implémentée via `CloudLlmGateway` : clé injectée
+  par la propriété Gradle `voxMistralApiKey` (jamais dans le dépôt), activée
+  uniquement avec le consentement utilisateur dans les Réglages, et utilisée
+  seulement pour les demandes incomprises en local.
 - L'API LLM n'est activée qu'avec le consentement utilisateur ; prévoir un
   proxy serveur (clé jamais embarquée dans l'APK) et plafonner le coût par
   utilisateur.

@@ -37,6 +37,9 @@ sealed interface VoxIntent {
     data object ReadNotifications : VoxIntent
     data class ReplyNotification(val content: String? = null) : VoxIntent
     data class DrivingMode(val on: Boolean) : VoxIntent
+    data object ReadScreen : VoxIntent
+    data class TapElement(val label: String) : VoxIntent
+    data class ScrollScreen(val down: Boolean) : VoxIntent
     data object Stop : VoxIntent
     data object Help : VoxIntent
     data class Unknown(val text: String) : VoxIntent

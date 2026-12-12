@@ -31,6 +31,7 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         parseSendFile(t, utterance)?.let { return it }
         parseMessage(t, utterance)?.let { return it }
         parseReply(t, utterance)?.let { return it }
+        parseAccessibility(t, utterance)?.let { return it }
         parseTextAi(t, utterance)?.let { return it }
         parseAppointments(t, utterance)?.let { return it }
         parseRead(t, utterance)?.let { return it }
@@ -212,6 +213,23 @@ class RuleBasedFrenchParser @javax.inject.Inject constructor() : IntentParser {
         } else {
             NluResult(u, UtteranceType.COMMAND, VoxIntent.SetAlarm(null, null), 0.8f)
         }
+    }
+
+    private fun parseAccessibility(t: String, u: String): NluResult? {
+        if ("ecran" in t && ("lis" in t || "lit" in t || "que voit" in t)) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ReadScreen, 0.9f)
+        }
+        Regex("""\b(?:appuie|appuyer)\s+sur\s+(?<label>[a-z0-9' \-\.]{2,40})$""").find(t)?.let { m ->
+            val label = m.named("label").trim()
+            if (label.isNotEmpty()) return NluResult(u, UtteranceType.COMMAND, VoxIntent.TapElement(label), 0.9f)
+        }
+        if (t == "descends" || "page suivante" in t || "defile vers le bas" in t) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ScrollScreen(down = true), 0.9f)
+        }
+        if (t == "remonte" || "page precedente" in t || "defile vers le haut" in t) {
+            return NluResult(u, UtteranceType.COMMAND, VoxIntent.ScrollScreen(down = false), 0.9f)
+        }
+        return null
     }
 
     private fun parseTextAi(t: String, u: String): NluResult? {

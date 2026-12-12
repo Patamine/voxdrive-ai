@@ -18,13 +18,14 @@ import com.voxdrive.core.security.InputSanitizer
 class ConversationEngine(
     private val parser: IntentParser,
     private val ambiguityResolver: ((String) -> String?)? = null,
+    private val llmGateway: com.voxdrive.ai.nlu.LlmGateway? = null,
 ) {
 
     private var pending: VoxIntent? = null
     private var awaitingConfirmation = false
     private var lastSpokenContent: String? = null
 
-    fun handle(utterance: String, context: ConversationContext): ConversationStep {
+    suspend fun handle(utterance: String, context: ConversationContext): ConversationStep {
         val clean = utterance.trim()
         if (clean.isEmpty()) {
             return ConversationStep.Speak("Je ne vous ai pas entendu. Pouvez-vous répéter ?")
@@ -37,7 +38,10 @@ class ConversationEngine(
 
         val resolvedContact = ambiguityResolver?.invoke(clean)
         val effectiveUtterance = if (resolvedContact != null) "appelle $resolvedContact" else clean
-        val result = parser.parse(effectiveUtterance)
+        var result = parser.parse(effectiveUtterance)
+        if (result.intent is VoxIntent.Unknown && context.cloudAllowed && llmGateway != null) {
+            llmGateway.parse(clean, contextHint(context))?.let { result = it }
+        }
 
         val currentPending = pending
         if (currentPending != null && !awaitingConfirmation &&
@@ -189,6 +193,12 @@ class ConversationEngine(
         return ConversationStep.Execute(intent, spokenResponse = defaultResponse(intent))
     }
 
+    private fun contextHint(context: ConversationContext): String =
+        buildString {
+            if (context.driving) append("mode conduite. ")
+            context.lastSender?.let { append("dernier expediteur: $it. ") }
+        }
+
     private fun reformulateDraft(style: String?): ConversationStep {
         val target = pending
         val content = when (target) {
@@ -258,6 +268,9 @@ class ConversationEngine(
         VoxIntent.NavigateNextAppointment -> "Je lance la navigation vers votre prochain rendez-vous."
         VoxIntent.ReadAppointments -> "Je consulte vos prochains rendez-vous."
         VoxIntent.SummarizeMessages -> "Je résume vos messages récents."
+        VoxIntent.ReadScreen -> "Je lis ce qui est affiché."
+        is VoxIntent.TapElement -> "J'appuie sur ${intent.label}."
+        is VoxIntent.ScrollScreen -> if (intent.down) "Je défile vers le bas." else "Je remonte."
         else -> "D'accord."
     }
 

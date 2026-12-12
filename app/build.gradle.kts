@@ -6,11 +6,14 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+val voxMistralApiKey: String = (project.findProperty("voxMistralApiKey") as String? ?: "")
+
 android {
     namespace = "com.voxdrive.app"
     compileSdk = 35
 
     defaultConfig {
+        buildConfigField("String", "VOX_MISTRAL_API_KEY", "\"$voxMistralApiKey\"")
         applicationId = "com.voxdrive.app"
         minSdk = 29
         targetSdk = 35
@@ -38,6 +41,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {

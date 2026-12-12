@@ -11,7 +11,7 @@
 - [x] Mode conduite + activation Bluetooth enregistrée
 - [x] Gestion des permissions + écran Diagnostic honnête
 - [x] Historique facultatif (Room), réglages (DataStore)
-- [x] Tests unitaires (47) + tests instrumentés
+- [x] Tests unitaires (48) + tests instrumentés
 - [x] Workflow CI GitHub Actions (build + tests à chaque push/PR)
 
 ## Phase 2 — Fonctions avancées
@@ -24,7 +24,8 @@
 - [ ] Android Auto : reporté — nécessite un MediaBrowserService complet et la validation de Google (catégories conductor) ; les commandes multimédias fonctionnent déjà via MediaSession
 
 ## Phase 3 — Intelligence artificielle
-- [ ] LLM local embarqué (modèle léger) + cloud opt-in via LlmGateway (interface prête, implémentation à venir)
+- [x] Cloud opt-in via LlmGateway : CloudLlmGateway (API Mistral, clé via propriété Gradle `voxMistralApiKey` jamais dans le dépôt, consentement Réglages, seul le texte de la demande est transmis, exécution toujours locale et validée)
+- [ ] LLM local embarqué (modèle léger) — reporté : nécessite un runtime embarqué (llama.cpp) et un modèle lourd ; l'interface LlmGateway est prête
 - [x] Reformulation (TextRefiner local : professionnel, plus court, plus poli) — enrichissement LLM possible plus tard
 - [x] Traduction ML Kit embarquée (MlKitTranslator, détection de langue, modèles téléchargés une fois puis hors connexion)
 - [x] Résumés des messages (MessageSummarizer local, groupement par expéditeur)
@@ -33,8 +34,8 @@
 - [x] Gestion fine des ambiguïtés (AmbiguityRegistry : « le premier », « Sophie » après une liste de contacts)
 
 ## Phase 4 — Accessibilité et industrialisation
-- [ ] AccessibilityService encadré (lecture d'écran, navigation vocale, validation des règles Play)
-- [ ] Optimisation énergétique (Doze, politiques de service)
-- [ ] Batterie de tests multi-constructeurs (Samsung, Xiaomi, Pixel…)
-- [ ] Tests Bluetooth en conditions réelles automobile
-- [ ] Audit sécurité + conformité Google Play + publication
+- [x] AccessibilityService encadré (lecture d'écran, appui par libellé, défilement ; une commande = une action, jamais d'actions autonomes ; champs sensibles exclus ; activation par l'utilisateur dans les réglages)
+- [ ] Optimisation énergétique (Doze, politiques de service) — en partie couverte par le service premier plan type microphone ; mesure réelle à faire sur appareil
+- [ ] Batterie de tests multi-constructeurs (Samsung, Xiaomi, Pixel…) — nécessite des appareils physiques
+- [ ] Tests Bluetooth en conditions réelles automobile — nécessite un véhicule
+- [ ] Audit sécurité + conformité Google Play + publication — à faire avant toute mise en ligne

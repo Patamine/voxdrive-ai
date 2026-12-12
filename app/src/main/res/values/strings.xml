@@ -6,4 +6,5 @@
     <string name="notif_assistant_text">Dites « Hey Vox » ou appuyez pour parler</string>
     <string name="notif_action_listen">Parler</string>
     <string name="notif_action_stop">Arrêter</string>
+    <string name="accessibility_description">Permet à VoxDrive AI de lire à voix haute ce qui est affiché, d\'appuyer sur un bouton désigné par son libellé et de faire défiler, uniquement sur commande vocale explicite, jamais de façon autonome.</string>
 </resources>

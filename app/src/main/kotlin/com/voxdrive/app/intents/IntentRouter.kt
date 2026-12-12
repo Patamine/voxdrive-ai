@@ -172,6 +172,24 @@ class IntentRouter @Inject constructor(
         VoxIntent.NavigateNextAppointment -> navigateToNextAppointment()
         VoxIntent.ReadAppointments -> readAppointments()
         is VoxIntent.Reformulate -> "La reformulation est gérée dans la conversation en cours."
+        VoxIntent.ReadScreen -> {
+            val text = com.voxdrive.app.accessibility.VoxAccessibilityService.readScreenText()
+            text ?: "Je ne peux pas lire l'écran. Activez VoxDrive dans les réglages d'accessibilité."
+        }
+        is VoxIntent.TapElement -> {
+            if (com.voxdrive.app.accessibility.VoxAccessibilityService.tapByLabel(intent.label)) {
+                "J'ai appuyé sur ${intent.label}."
+            } else {
+                "Je n'ai pas trouvé « ${intent.label} » à l'écran, ou le service d'accessibilité est désactivé."
+            }
+        }
+        is VoxIntent.ScrollScreen -> {
+            if (com.voxdrive.app.accessibility.VoxAccessibilityService.scroll(intent.down)) {
+                if (intent.down) "J'ai défilé vers le bas." else "J'ai remonté la page."
+            } else {
+                "Le défilement n'est pas possible ici, ou le service d'accessibilité est désactivé."
+            }
+        }
         is VoxIntent.TranslateDraft -> translateDraft(intent)
         VoxIntent.SummarizeMessages -> summarizeMessages()
         is VoxIntent.MediaControl -> when (val r = media.execute(intent.action)) {

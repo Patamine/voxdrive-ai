@@ -99,6 +99,22 @@ fun SettingsScreen(viewModel: DashboardViewModel = hiltViewModel()) {
 
         Card {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Intelligence distante (optionnel)", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Désactivé par défaut. Si vous l'activez, seules les demandes que je ne comprends pas " +
+                        "en local sont envoyées à un modèle distant (avec une clé que vous configurez). " +
+                        "Vos contacts, messages et brouillons ne sont jamais transmis.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Switch(
+                    checked = settings.cloudAiConsent,
+                    onCheckedChange = { viewModel.setCloudAiConsent(it) },
+                )
+            }
+        }
+
+        Card {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Mode conduite", style = MaterialTheme.typography.titleLarge)
                 Text("Réponse automatique pendant la conduite :", style = MaterialTheme.typography.bodyLarge)
                 Text(settings.autoReplyText, style = MaterialTheme.typography.bodyLarge)

@@ -81,6 +81,10 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setWakeWordEnabled(on) }
     }
 
+    fun setCloudAiConsent(on: Boolean) {
+        viewModelScope.launch { settingsRepository.setCloudAiConsent(on) }
+    }
+
     fun setAutoReply(on: Boolean) {
         viewModelScope.launch { settingsRepository.setAutoReplyEnabled(on) }
     }

@@ -99,6 +99,7 @@ class VoiceOrchestrator @Inject constructor(
                 driving = driving.driving.value,
                 vehicleStopped = driving.vehicleStopped.value,
                 lastReceivedText = com.voxdrive.feature.messaging.NotificationRegistry.lastMessageText,
+                cloudAllowed = userSettings.cloudAiConsent,
             )
             val step = conversation.handle(effective, context)
             render(step, effective, scope)
